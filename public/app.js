@@ -752,23 +752,52 @@ function drawChart(name){
 function renderAll(){ renderHome(); renderRoutines(); renderPrograms(); renderWater(); renderToday(); renderSwapWarn(); renderCycle(); renderD30(); renderCustom(); }
 
 /* ---------- navegação ---------- */
-const PANELS = ["inicio","rotinas","exercicios","recuperacao","progresso","desafios","treino","perfil"];
+const PANELS = ["inicio","treinos","progresso","comunidade","treino","perfil"];
+/* Cada menu de baixo tem suas seções (abas de cima). Nomes antigos continuam funcionando. */
+const GROUPS = { treinos:["plano","programas","exercicios"], progresso:["resumo","evolucao","corpo","conquistas"], comunidade:["desafios","liga","amigos"],
+  perfil:["menu","dados","cfg","ciclo","lembretes","backup","instalar","glossario","admin"] };
+const ALIAS = { rotinas:["treinos","plano"], exercicios:["treinos","exercicios"], recuperacao:["progresso","corpo"], desafios:["comunidade","desafios"], perfil:["perfil","dados"] };
+const SEC = { treinos:"plano", progresso:"resumo", comunidade:"desafios", perfil:"menu" };
+try { Object.assign(SEC, JSON.parse(localStorage.getItem("forja:secs") || "{}"), { perfil:"menu" }); } catch {}
 let lastTab = "inicio"; document.body.classList.add("on-inicio");
-function tab(name){
-  if (["inicio","rotinas","exercicios","recuperacao","progresso","desafios"].includes(name)) lastTab = name;
+const SEC_RENDER = { plano:() => renderRoutines(), programas:() => renderRoutines(), exercicios:() => renderLibrary(), corpo:() => { renderRecovery(); renderProgress(); },
+  desafios:() => window.renderDesafios?.(), admin:() => window.renderDesafios?.() };
+function showSec(g, sec, noRender){
+  const list = GROUPS[g]; if (!list) return; if (!list.includes(sec)) sec = list[0];
+  SEC[g] = sec; if (g !== "perfil") try { const o = { ...SEC }; delete o.perfil; localStorage.setItem("forja:secs", JSON.stringify(o)); } catch {}
+  const P = $("#p-" + g);
+  P.querySelectorAll(".seg [data-s]").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sec));
+  P.querySelectorAll(":scope > [data-sec]").forEach(el => el.hidden = el.dataset.sec !== sec);
+  if (!noRender) SEC_RENDER[sec]?.();
+}
+function tab(name, sec){
+  if (ALIAS[name] && !sec) [name, sec] = ALIAS[name];
+  if (name !== "treino" && name !== "perfil") lastTab = name;
   const navName = name === "treino" ? "inicio" : name;
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === navName));
   PANELS.forEach(n => $("#p-"+n).hidden = n !== name);
   document.body.classList.toggle("playing", name === "treino"); document.body.classList.toggle("on-inicio", name === "inicio");
-  ({ inicio:renderHome, rotinas:renderRoutines, exercicios:renderLibrary, recuperacao:renderRecovery, progresso:renderProgress, desafios:() => window.renderDesafios?.() })[name]?.();
+  if (name === "inicio") renderHome();
+  if (name === "progresso" || name === "comunidade" || name === "perfil") renderProgress();
+  if (GROUPS[name]) showSec(name, sec || SEC[name]);
+  if (name === "perfil") renderPerfilHead();
   window.scrollTo(0,0);
 }
+function renderPerfilHead(){
+  const pf = normProfile(state.profile); $("#pf-av").textContent = (pf.name || "A").trim().charAt(0).toUpperCase();
+  try { const X = xpState(); $("#pf-lv").textContent = `Nível ${X.L} · ${X.title} · ${X.xp.toLocaleString("pt-BR")} XP`; } catch {}
+}
+document.querySelectorAll(".seg").forEach(bar => bar.onclick = e => { const b = e.target.closest("[data-s]"); if (b){ showSec(bar.dataset.g, b.dataset.s); window.scrollTo(0,0); } });
+$("#p-perfil").addEventListener("click", e => {
+  const go = e.target.closest("[data-go]"); if (go && go.dataset.go !== "sair"){ showSec("perfil", go.dataset.go); window.scrollTo(0,0); return; }
+  if (e.target.closest("[data-back]")){ showSec("perfil", "menu"); window.scrollTo(0,0); } });
+window.ironmindAdmin = on => document.querySelectorAll(".pm-adm").forEach(el => el.hidden = !on);
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(()=>t.hidden=true, 2800); }
 async function savePlans(){ try { await store.set("planos", { lista:state.plans, ativo:state.activeId }); } catch { toast("Não consegui salvar. Confira sua conexão."); } }
 
-document.querySelector("nav").onclick = e => { const b = e.target.closest("button"); if (b) tab(b.dataset.tab); };
-$("#open-profile").onclick = () => tab("perfil");
-$("#close-profile").onclick = () => tab(lastTab);
+document.querySelector("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; const t = b.dataset.tab; if (t === "perfil") tab("perfil", "menu"); else tab(t); };
+$("#open-profile").onclick = () => tab("perfil", "menu");
+$("#close-profile").onclick = () => showSec("perfil", "menu");
 $("#h-plans").onclick = () => tab("rotinas");
 $("#new-plan").onclick = () => tab("perfil");
 $("#h-days").onclick = e => { const b = e.target.closest("[data-day]"); if (b){ state.homeDay = +b.dataset.day; renderHome(); renderToday(); } };
@@ -887,7 +916,6 @@ Em português do Brasil, em no máximo 6 tópicos curtos com "•": diga o que e
 
 $("#how-close").onclick = closeHow; $("#how-back").onclick = closeHow;
 /* progresso: eventos */
-$("#pr-settings").onclick = () => tab("perfil");
 $("#wk-prev").onclick = () => { wkOffset--; selDay = null; renderProgress(); };
 $("#wk-next").onclick = () => { if (wkOffset < 0){ wkOffset++; selDay = null; renderProgress(); } };
 $("#pr-week").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return;
@@ -1136,7 +1164,7 @@ $("#pl-save-plan").onclick = async () => { const P = state.plans.find(p => p.id 
 const COACH_Q = {
   treino:[["Qual carga usar?","Qual carga devo usar na próxima série?"],["Senti desconforto","Senti desconforto. Como ajustar ou substituir este exercício?"],["Dica de técnica","Me dê uma dica rápida de técnica para este exercício."]],
   geral:[["O que treinar hoje?","O que é melhor eu treinar hoje, considerando minha recuperação?"],["Posso treinar perna hoje?","Posso treinar perna hoje?"],["Como evoluir mais?","O que posso ajustar para evoluir mais rápido?"]] };
-const TAB_NOME = { inicio:"Início", rotinas:"Rotinas", exercicios:"Exercícios", recuperacao:"Recuperação", progresso:"Progresso", perfil:"Perfil" };
+const TAB_NOME = { inicio:"Início", treinos:"Treinos", progresso:"Progresso", comunidade:"Comunidade", perfil:"Perfil" };
 let coachCtx = "geral";
 function openCoach(){
   const playing = !$("#p-treino").hidden && wk && curEx();
@@ -2073,7 +2101,7 @@ $("#today").onclick = e => { const td = e.target.closest("[data-tday]"); if (td)
   const b = e.target.closest("[data-tw]"); if (!b) return; const k = b.dataset.tw;
   if (k === "start") $("#h-start").click();
   else if (k === "prog"){ prSec("resumo"); tab("progresso"); }
-  else if (k === "cy"){ tab("perfil"); setTimeout(() => $("#cy-card").scrollIntoView({ behavior:"smooth" }), 100); }
+  else if (k === "cy") tab("perfil", "ciclo");
   else if (k === "xp") goCard("#xp-box");
   else if (k === "health") goCard("#hl-card");
   else { $('#wt-card [data-wt="200"]').click(); renderToday(); } };
@@ -2209,7 +2237,7 @@ function renderSwapWarn(){
 }
 $("#swap-warn").onclick = async e => { const b = e.target.closest("[data-sw]"); if (!b) return; const P = activePlan();
   if (b.dataset.sw === "ai"){ tab("perfil"); setTimeout(() => ($("#gen") || $("#gen-basic")).scrollIntoView({ behavior:"smooth", block:"center" }), 100); }
-  else if (b.dataset.sw === "prog"){ tab("rotinas"); setTimeout(() => $("#pg-card").scrollIntoView({ behavior:"smooth" }), 100); }
+  else if (b.dataset.sw === "prog"){ tab("treinos", "programas"); }
   else { P.adiado = new Date(Date.now() + 14*864e5).toISOString(); try { localStorage.setItem("forja:swapSnooze:" + P.id, String(Date.now() + 14*864e5)); } catch {} renderSwapWarn(); try { await savePlans(); } catch {} toast("Combinado, lembro daqui a 2 semanas."); } };
 
 /* ---------- exercícios personalizados ---------- */
@@ -2320,25 +2348,11 @@ $("#lg-div").onchange = e => { lgDiv = e.target.value; renderLeague(); };
 $("#lg-sub").onchange = e => { lgSub[lgMetric] = e.target.value; renderLeague(); };
 $("#lg-metric").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; lgMetric = b.dataset.m; renderLeague(); };
 
-/* ---------- seções do progresso ---------- */
-let PR_SEC = "resumo"; try { PR_SEC = localStorage.getItem("forja:prsec") || "resumo"; } catch {}
-function prSecOf(el){
-  const id = el.id, h = el.querySelector("h3")?.textContent || "";
-  if (/^(cmp|liga|cl|ch|fd)-card$/.test(id)) return "amigos";
-  if (id === "hl-card" || /^Medidas/.test(h)) return "corpo";
-  if (id === "mw-card" || /Relatórios|Recordes|Evolução por exercício|Análise da IA/.test(h)) return "evolucao";
-  return "resumo";
-}
-[...$("#p-progresso").children].forEach(el => { if (el.id !== "prsec") el.dataset.sec = prSecOf(el); });
-function prSec(sec){
-  if (!["resumo","evolucao","corpo","amigos"].includes(sec)) sec = "resumo";
-  PR_SEC = sec; try { localStorage.setItem("forja:prsec", sec); } catch {}
-  document.querySelectorAll("#prsec [data-ps]").forEach(b => b.setAttribute("aria-selected", b.dataset.ps === sec));
-  document.querySelectorAll("#p-progresso [data-sec]").forEach(el => el.hidden = el.dataset.sec !== sec);
-}
-$("#prsec").onclick = e => { const b = e.target.closest("[data-ps]"); if (!b) return; prSec(b.dataset.ps); window.scrollTo(0, 0); };
-function goCard(sel){ const el = $(sel); if (!el) return; tab("progresso"); prSec(el.closest("[data-sec]")?.dataset.sec); setTimeout(() => el.scrollIntoView({ behavior:"smooth" }), 100); }
-prSec(PR_SEC);
+/* ---------- seções do progresso (nomes antigos) ---------- */
+function prSec(sec){ if (sec === "amigos") return tab("comunidade", "liga"); showSec("progresso", sec); }
+function goCard(sel){ const el = $(sel); if (!el) return; const P = el.closest("section"), sec = el.closest("[data-sec]");
+  const g = P?.id.replace("p-", ""); tab(g, sec?.dataset.sec); setTimeout(() => el.scrollIntoView({ behavior:"smooth" }), 100); }
+showSec("progresso", SEC.progresso, true); showSec("treinos", SEC.treinos, true); showSec("comunidade", SEC.comunidade, true); showSec("perfil", "menu", true);
 
 /* ---------- início ---------- */
 (async function start(){

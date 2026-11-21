@@ -91,9 +91,11 @@
     html += `<div class="card"><h3>Extrato</h3>${(P.extrato || []).length ? P.extrato.map(e => `
       <div class="dz-li"><span>${dataBR(e.criado)} · ${h(e.titulo)}</span><b class="${e.fichas < 0 ? "dz-no" : ""}">${e.fichas > 0 ? "+" : ""}${e.fichas}</b></div>`).join("") : '<p class="note">Ainda sem fichas. Complete um desafio do seu grupo para ganhar.</p>'}</div>`;
 
-    if (P.admin) html += `<div class="card dz-admin"><div class="row between"><h3>Administrador</h3><button class="btn sm" data-a="admin">${adminOpen ? "Fechar" : "Abrir"}</button></div><div id="dz-adm"></div></div>`;
     box.innerHTML = html;
-    if (P.admin && adminOpen) renderAdmin();
+    // a área do administrador fica no Perfil > Administração
+    window.ironmindAdmin?.(!!P.admin);
+    const adm = document.getElementById("dz-admin");
+    if (adm && P.admin) { adm.innerHTML = `<div class="card dz-admin"><h3>Administração</h3><div id="dz-adm"></div></div>`; renderAdmin(); }
   }
 
   /* ---------- administrador ---------- */
@@ -165,7 +167,7 @@
   function fecharLeitor() { if (!scan) { document.querySelectorAll(".dz-scan").forEach(x => x.remove()); return; } scan.alive = false; scan.stream?.getTracks().forEach(t => t.stop()); scan.wrap.remove(); scan = null; }
 
   /* ---------- cliques ---------- */
-  box?.addEventListener("click", async e => {
+  const onClick = async e => {
     const b = e.target.closest("[data-a]"); if (!b || b.tagName === "INPUT") return;
     const a = b.dataset.a;
     const run = async (fn, okMsg) => { b.disabled = true; try { await fn(); if (okMsg) say(okMsg); await carregar(); } catch (er) { say(er.message); } finally { b.disabled = false; } };
@@ -182,7 +184,7 @@
     }
     else if (a === "admin") { adminOpen = !adminOpen; render(); }
     else if (a === "trocar") {
-      const u = b.dataset.u, f = parseInt(box.querySelector(`[data-f="${u}"]`).value), n = box.querySelector(`[data-n="${u}"]`).value;
+      const u = b.dataset.u, f = parseInt(document.querySelector(`[data-f="${u}"]`).value), n = document.querySelector(`[data-n="${u}"]`).value;
       if (!(f > 0)) return say("Escreva quantas fichas.");
       if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = `Confirmar ${f} fichas (${reais(f, P.config)})`; setTimeout(() => { delete b.dataset.arm; b.textContent = "Dar baixa"; }, 5000); return; }
       run(async () => { const r = await F.adminTrocar(u, f, n); say(`Baixa feita: ${r.reais.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} de desconto. Saldo agora: ${r.saldo}.`); });
@@ -192,7 +194,9 @@
       const link = `${location.origin}${location.pathname.replace(/[^/]*$/, "")}qr.html?l=${b.dataset.l}&k=${b.dataset.k}`;
       try { await navigator.clipboard.writeText(link); say("Link copiado. Abra ele no tablet/TV da recepção."); } catch { say(link); }
     }
-  });
+  };
+  box?.addEventListener("click", onClick);
+  document.getElementById("dz-admin")?.addEventListener("click", onClick);
   box?.addEventListener("change", e => {
     const c = e.target.closest('[data-a="toggle"]'); if (!c) return;
     c.disabled = true;
@@ -218,5 +222,5 @@
 
   // QR Code lido pela câmera normal do celular
   try { const q = sessionStorage.getItem("im:qr"); if (q) { sessionStorage.removeItem("im:qr"); const p = parseQR(q); if (p) setTimeout(() => fazerCheckin(p), 800); } } catch {}
-  F.filaEnviar().catch(() => {});
+  carregar(); // já deixa os desafios prontos (e mostra o Administração no Perfil para quem é admin)
 })();
