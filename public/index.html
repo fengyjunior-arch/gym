@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="styles.css?v=b0ec0a01">
+<link rel="stylesheet" href="styles.css?v=d5f1c4a2">
 </head>
 <body>
 <div class="auth" id="auth" hidden>
@@ -357,6 +357,8 @@
   </section>
 
   <!-- PERFIL -->
+  <section class="panel" id="p-desafios" hidden><div id="dz"></div></section>
+
   <section class="panel" id="p-perfil" hidden>
     <div class="card">
       <div class="row between"><h2>Seu perfil</h2><button class="btn sm" id="close-profile">Voltar</button></div>
@@ -520,12 +522,13 @@
   <button role="tab" data-tab="exercicios" aria-selected="false">Exercícios</button>
   <button role="tab" data-tab="recuperacao" aria-selected="false">Recuperação</button>
   <button role="tab" data-tab="progresso" aria-selected="false">Progresso</button>
+  <button role="tab" data-tab="desafios" aria-selected="false">Desafios</button>
 </div></nav>
 <button class="coach-fab" id="coach-fab" data-ai aria-label="Perguntar ao coach IA" hidden><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></button>
 <div class="toast" id="toast" hidden></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=b0ec0a01"></script>
-<script src="shim.js?v=b0ec0a01"></script>
+<script src="config.js?v=d5f1c4a2"></script>
+<script src="shim.js?v=d5f1c4a2"></script>
 </body>
 </html>

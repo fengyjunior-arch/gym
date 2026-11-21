@@ -752,15 +752,15 @@ function drawChart(name){
 function renderAll(){ renderHome(); renderRoutines(); renderPrograms(); renderWater(); renderToday(); renderSwapWarn(); renderCycle(); renderD30(); renderCustom(); }
 
 /* ---------- navegação ---------- */
-const PANELS = ["inicio","rotinas","exercicios","recuperacao","progresso","treino","perfil"];
+const PANELS = ["inicio","rotinas","exercicios","recuperacao","progresso","desafios","treino","perfil"];
 let lastTab = "inicio"; document.body.classList.add("on-inicio");
 function tab(name){
-  if (["inicio","rotinas","exercicios","recuperacao","progresso"].includes(name)) lastTab = name;
+  if (["inicio","rotinas","exercicios","recuperacao","progresso","desafios"].includes(name)) lastTab = name;
   const navName = name === "treino" ? "inicio" : name;
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === navName));
   PANELS.forEach(n => $("#p-"+n).hidden = n !== name);
   document.body.classList.toggle("playing", name === "treino"); document.body.classList.toggle("on-inicio", name === "inicio");
-  ({ inicio:renderHome, rotinas:renderRoutines, exercicios:renderLibrary, recuperacao:renderRecovery, progresso:renderProgress })[name]?.();
+  ({ inicio:renderHome, rotinas:renderRoutines, exercicios:renderLibrary, recuperacao:renderRecovery, progresso:renderProgress, desafios:() => window.renderDesafios?.() })[name]?.();
   window.scrollTo(0,0);
 }
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(()=>t.hidden=true, 2800); }
@@ -962,7 +962,8 @@ function startWorkout(i){
   const P = activePlan(), d = P.dias[i]; let draft = null;
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); } catch {}
   if (draft && draft.planoId === P.id && draft.diaIdx === i && Date.now() - draft.start < 6*36e5){ wk = draft; toast("Continuando o treino de onde você parou."); }
-  else wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), cur:0, list:d.exercicios.map(mkEx), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" };
+  else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), cur:0, list:d.exercicios.map(mkEx), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" };
+    const w = wk; window.ironmindFichas?.iniciar().then(id => { if (wk === w && !w.fk){ w.fk = id; saveDraft(); } }).catch(() => {}); }
   state.workoutDay = i; rest = null; voiceCur = -1; keepAwake(true); applyFocus();
   tab("treino"); renderPlayer(); clearInterval(wkTimer); wkTimer = setInterval(tickPlayer, 200); startPlayerAnim();
 }
@@ -1053,7 +1054,7 @@ function registerSet(i){
   {
     const s = ex.sets[i], rI = $(`#pl-rows input[data-s="${i}"][data-f="reps"]`), kI = $(`#pl-rows input[data-s="${i}"][data-f="kg"]`);
     s.reps = rI.value || rI.placeholder; s.kg = kI.value || (kI.placeholder !== "kg" ? kI.placeholder : "");
-    s.done = true; const prMsg = checkPR(ex, s);
+    s.done = true; s.t = Date.now(); const prMsg = checkPR(ex, s);
     const allDone = wk.list.every(e => e.sets.every(x => x.done)), [g0, g1] = ssGroup(wk.cur), open = j => wk.list[j]?.sets.some(x => !x.done);
     if (allDone) tone(988, .5, .25);
     else if (g1 > g0 && wk.cur < g1 && open(wk.cur + 1)){ wk.cur++; toast(`${prMsg ? prMsg + " " : ""}Superset: agora ${wk.list[wk.cur].nome}, sem descanso.`); }
@@ -1183,6 +1184,8 @@ Pergunta: ${q}`, { onText: ({text}) => { out.textContent = text; }, cache:false 
 $("#pl-save").onclick = async () => {
   const s = sessionFromWk(); if (!s.exercicios.length) return;
   $("#pl-save").disabled = true;
+  const fichasP = window.ironmindFichas ? { fk: wk.fk || null, series: wk.list.flatMap(e => e.sets.filter(x => x.done && x.t).map(x => x.t)),
+    grupos: [...new Set(wk.list.filter(e => e.sets.some(x => x.done)).map(e => infoOf(e).musc).filter(Boolean))] } : null;
   const achBefore = achState().earned;
   let offline = false;
   try { if (navigator.onLine === false) throw new Error("offline"); await withTimeout(store.addSession(s), 12000); }
@@ -1192,6 +1195,7 @@ $("#pl-save").onclick = async () => {
   setTimeout(() => toast(xpAfter.L > xpBefore.L ? `Subiu para o nível ${xpAfter.L}: ${xpAfter.title}! ⭐` : `+${(xpAfter.xp - xpBefore.xp).toLocaleString("pt-BR")} XP`), 3000);
   toast(offline ? "Sem conexão: treino guardado neste aparelho. Ele é enviado sozinho quando a internet voltar." : am || (s.prs.length ? `Treino salvo com ${s.prs.length} ${s.prs.length > 1 ? "recordes" : "recorde"}!` : "Treino salvo. Bom trabalho!"));
   prSec("resumo"); tab("progresso"); if (!offline){ publishLeague(); publishFeed(); }
+  if (fichasP) window.fichasDepoisDoTreino?.(fichasP);
 };
 let discardArm = false;
 $("#pl-discard").onclick = () => { if (!discardArm){ discardArm = true; $("#pl-discard").textContent = "Toque de novo para descartar"; setTimeout(() => { discardArm = false; $("#pl-discard").textContent = "Descartar treino"; }, 4000); return; }

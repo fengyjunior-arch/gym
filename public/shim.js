@@ -125,6 +125,44 @@
     }
   };
 
+
+  /* ---------- desafios com fichas (tudo conferido pelo servidor) ---------- */
+  const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message || "Erro"); return data; };
+  const FQ = "im:fichas:fila";
+  const filaGet = () => { try { return JSON.parse(localStorage.getItem(FQ)) || []; } catch { return []; } };
+  const filaSet = v => { try { localStorage.setItem(FQ, JSON.stringify(v)); } catch {} };
+  async function enviar(p) {
+    return rpc("fichas_registrar", { p_inicio: p.fk, p_series: p.series, p_grupos: p.grupos, p_agora: Date.now() });
+  }
+  async function filaEnviar() {
+    const fila = filaGet(); if (!fila.length || navigator.onLine === false) return [];
+    const out = [], resto = [];
+    for (const p of fila) { try { out.push(await enviar(p)); } catch (e) { if (/fetch|network|Failed/i.test(e.message)) resto.push(p); } }
+    filaSet(resto); return out;
+  }
+  window.ironmindFichas = {
+    iniciar: () => rpc("fichas_iniciar"),
+    async registrar(p) {
+      try { if (navigator.onLine === false) throw new Error("network"); return await enviar(p); }
+      catch (e) { if (/fetch|network|Failed/i.test(e.message)) { filaSet([...filaGet(), p]); return { fila: true }; } throw e; }
+    },
+    filaEnviar,
+    checkin: (local, codigo) => rpc("fichas_checkin", { p_local: local, p_codigo: codigo }),
+    painel: () => rpc("fichas_painel"),
+    grupoCriar: nome => rpc("grupo_criar", { p_nome: nome }),
+    grupoEntrar: codigo => rpc("grupo_entrar", { p_codigo: codigo }),
+    grupoSair: id => rpc("grupo_sair", { p_grupo: id }),
+    grupoDesafio: (g, tipo, ligar) => rpc("grupo_desafio", { p_grupo: g, p_tipo: tipo, p_ligar: ligar }),
+    adminSaldos: () => rpc("admin_saldos"),
+    adminTrocar: (u, fichas, nota) => rpc("admin_trocar", { p_user: u, p_fichas: fichas, p_nota: nota }),
+    adminLocalCriar: nome => rpc("admin_local_criar", { p_nome: nome }),
+    adminLocais: () => rpc("admin_locais")
+  };
+  addEventListener("online", () => filaEnviar().catch(() => {}));
+  // QR Code lido pela câmera do celular (abre o app com ?qr=local.codigo)
+  const QRP = new URLSearchParams(location.search).get("qr");
+  if (QRP) { try { sessionStorage.setItem("im:qr", QRP); history.replaceState(null, "", location.pathname); } catch {} }
+
   window.claude = { async use(n) { return { db, user, downloads }[n] || null; } }; // sem IA nesta versão
 
   /* ---------- login ---------- */
@@ -139,7 +177,9 @@
     try { localStorage.setItem("im:uid", u.id); } catch {}
     auth.hidden = true; $("#app").hidden = false;
     ensureProfile(u).catch(() => {});
-    const s = document.createElement("script"); s.src = "app.js?v=" + VER; document.body.appendChild(s);
+    const s = document.createElement("script"); s.src = "app.js?v=" + VER;
+    s.onload = () => { const d = document.createElement("script"); d.src = "desafios.js?v=" + VER; document.body.appendChild(d); };
+    document.body.appendChild(s);
   }
   $("#auth-form").onsubmit = async e => {
     e.preventDefault();
