@@ -2063,6 +2063,7 @@ function renderToday(){
   box.innerHTML = `<div class="tw-row" role="group" aria-label="Treinos do plano">${P.dias.map((x, i) => i === sel
       ? `<button class="tw-tile on" data-tw="start" aria-current="true"><small>${i !== nx ? "Treino escolhido" : trainedToday ? "Treino de hoje feito ✓" : "Próximo treino"}</small><b>${esc(x.nome || "Treino")}</b><span>${trainedToday && i === nx ? "Toque para treinar de novo" : `${x.exercicios?.length || 0} exercícios · toque para iniciar`}</span></button>`
       : `<button class="tw-tile" data-tday="${i}" aria-label="Escolher ${esc(x.nome)}"><small>${i === nx ? "Próximo" : "Treino"}</small><b>${esc(x.nome)}</b><span>${x.exercicios?.length || 0} exercícios</span></button>`).join("")}</div>
+    ${(() => { try { const X = xpState(); return `<button class="tw tw-lv" data-tw="xp" aria-label="Nível ${X.L}"><span class="lv-hex">${X.L}</span><span class="lv-m"><span class="lv-t"><b>Nível ${X.L} · ${esc(X.title)}</b><em>${X.cur.toLocaleString("pt-BR")} / ${X.need.toLocaleString("pt-BR")} XP</em></span><i class="lv-bar"><i style="width:${Math.max(3, X.cur / X.need * 100).toFixed(0)}%"></i></i><span class="lv-s">Faltam ${(X.need - X.cur).toLocaleString("pt-BR")} XP para o nível ${X.L + 1}</span></span></button>`; } catch { return ""; } })()}
     <button class="tw" data-tw="prog"><small>Sequência</small><b>${streakWeeks()} ${streakWeeks() === 1 ? "semana" : "semanas"} 🔥</b><span>${done} de ${goal} treinos nesta semana</span></button>
     <button class="tw" data-tw="water"><small>Água</small><b>${(ml/1000).toFixed(1).replace(".", ",")} de ${(wg/1000).toFixed(1).replace(".", ",")} L</b><span>Toque para +200 ml</span><i class="tw-bar" style="width:${Math.min(100, ml/wg*100).toFixed(0)}%"></i></button>
     ${hy && (hy.passos != null || hy.sono != null) ? `<button class="tw" data-tw="health"><small>Ontem</small><b>${hy.passos != null ? hy.passos.toLocaleString("pt-BR") + " passos" : ""}</b><span>${hy.sono != null ? `Sono: ${Math.floor(hy.sono/60)}h${String(hy.sono%60).padStart(2,"0")}` : ""}</span></button>` : ""}${(() => { const p = cyclePhase(); return p ? `<button class="tw" data-tw="cy"><small>Ciclo</small><b>Fase ${p.t.toLowerCase()}</b><span>Dia ${p.day} · ${p.f < 1 ? `carga ${Math.round((1 - p.f) * 100)}% menor` : "treino normal"}</span></button>` : ""; })()}`;
@@ -2073,6 +2074,7 @@ $("#today").onclick = e => { const td = e.target.closest("[data-tday]"); if (td)
   if (k === "start") $("#h-start").click();
   else if (k === "prog"){ prSec("resumo"); tab("progresso"); }
   else if (k === "cy"){ tab("perfil"); setTimeout(() => $("#cy-card").scrollIntoView({ behavior:"smooth" }), 100); }
+  else if (k === "xp") goCard("#xp-box");
   else if (k === "health") goCard("#hl-card");
   else { $('#wt-card [data-wt="200"]').click(); renderToday(); } };
 

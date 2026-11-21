@@ -460,3 +460,78 @@ small.up{color:var(--ok)}small.down{color:var(--bad,#d9534f)}
 .dz-scan-box{position:relative;width:min(80vw,360px);aspect-ratio:1;border-radius:18px;overflow:hidden}
 .dz-scan video{width:100%;height:100%;object-fit:cover}
 .dz-scan-frame{position:absolute;inset:12%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+
+/* =====================================================================
+   Visual "Forja Noturna" (escolhido pelo Júnior em 21/11/2026)
+   Escuro sempre, brilho laranja, cartões com degradê, nível em hexágono.
+   Fica no fim do arquivo para valer por cima do resto.
+   ===================================================================== */
+:root,:root[data-theme="light"],:root[data-theme="dark"]{
+  --bg:#0f1115; --surface:#171a20; --line:#262b33; --fg:#eef0f3; --muted:#9aa3ad;
+  --accent:#ff7a3d; --accent-ink:#1a0d05; --accent-soft:rgba(255,122,61,.14); --ok:#69db7c; --ok-soft:#1d3323;
+  --warn:#ffc04d; --bad:#ff6b6b; --skin:#2a323c; --mus:#3d4652; --thumb:#14171c; --rest:rgba(15,17,21,.94);
+  --glow:0 8px 24px rgba(255,122,61,.32); --grad:linear-gradient(90deg,#ff9a5c,#ff6a2a);
+  --card:linear-gradient(150deg,#1b1f26,#15181e);
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark}
+html,body{background:#0f1115}
+body{background:radial-gradient(130% 420px at 85% -60px,rgba(255,122,61,.20),transparent 70%) no-repeat,#0f1115;background-attachment:fixed}
+h1{font-family:"Manrope",sans-serif;font-weight:800;letter-spacing:.5px}
+h2,h3{font-family:"Manrope",sans-serif;font-weight:800;text-transform:none;letter-spacing:-.3px}
+h2{font-size:24px}h3{font-size:18px}
+.card{background:var(--card);border-color:var(--line);border-radius:18px}
+.btn{font-family:"Manrope",sans-serif;font-weight:800;font-size:15px;letter-spacing:.2px;text-transform:none;border-radius:14px;padding:11px 16px}
+.btn.sm{font-size:13px;padding:7px 12px;border-radius:11px}
+.btn.primary{background:var(--accent);box-shadow:var(--glow)}
+.btn.primary:active{transform:scale(.98)}
+input,select,textarea{background:#12151a;border-radius:12px}
+.chip{background:#171a20;border-color:var(--line)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tag{border-radius:20px;padding:4px 9px;background:var(--accent-soft);color:#ffb07a}
+.mini{border-radius:20px}
+.coach{border-radius:18px;background:var(--card)}
+/* menu inferior */
+nav{background:rgba(15,17,21,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top-color:#20252c}
+nav button{font-family:"Manrope",sans-serif;font-weight:700;font-size:12px;border-top:0;position:relative;color:#6c7581}
+nav button[aria-selected="true"]{color:var(--accent)}
+nav button[aria-selected="true"]::before{content:"";position:absolute;top:0;left:50%;width:26px;height:3px;margin-left:-13px;border-radius:0 0 4px 4px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+@media (max-width:560px){nav button{font-size:11.5px}}
+@media (max-width:360px){nav button{font-size:10.5px}}
+/* barras de progresso com brilho */
+.ach-bar,.dz-bar{background:#262b33}
+.ach-bar i,.dz-bar i{background:var(--grad);box-shadow:0 0 10px rgba(255,122,61,.6)}
+.dz-ch.ok .dz-bar i{background:var(--ok);box-shadow:none}
+/* nível: hexágono igual ao logo */
+.xp-badge,.lv-hex{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border-radius:0;background:linear-gradient(160deg,#ffb07a,#ff6a2a);color:#1a0d05;font-family:"Manrope",sans-serif;font-weight:800}
+.xp-badge{width:46px;height:52px;font-size:20px}
+/* Início: cartões do topo */
+.tw,.tw-tile{background:var(--card);border-color:var(--line);border-radius:16px}
+.tw-tile.on,.tw[data-tw="start"]{background:linear-gradient(150deg,#ff8a4c,#ff6a2a);border-color:transparent;box-shadow:var(--glow)}
+.tw-bar{background:var(--grad);height:3px}
+.tw-lv{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:12px 14px}
+.tw .lv-hex{display:grid;place-items:center;width:44px;height:50px;font-size:18px;flex:none;color:#1a0d05}
+.lv-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.tw .lv-m .lv-t{display:flex;justify-content:space-between;gap:8px;color:var(--fg);font-size:14px}
+.tw .lv-t b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-t em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+.lv-bar{display:block;height:7px;border-radius:9px;background:#262b33;overflow:hidden}
+.lv-bar i{display:block;height:100%;border-radius:9px;background:var(--grad);box-shadow:0 0 12px var(--accent)}
+.tw .lv-s{font-size:12px;color:var(--muted)}
+/* semana */
+.week .day.on .dn{box-shadow:0 0 12px rgba(255,122,61,.45)}
+/* conquistas */
+.ach-b path{fill:#2a2f37}
+.ach.got .ach-b{filter:drop-shadow(0 0 6px rgba(255,122,61,.35))}
+/* Desafios e fichas */
+.dz-bal{background:linear-gradient(150deg,#2a1a12,#1a1512 55%,#15171b);color:var(--fg);border:1px solid #3a2619;border-radius:20px;padding:16px}
+.dz-bal b{font-family:"Manrope",sans-serif;font-weight:800;font-size:32px}
+.dz-bal small{color:var(--muted);opacity:1}
+.dz-coin{background:radial-gradient(circle at 35% 30%,#ffd2a8,#ff7a3d);border:0;color:#3a1a06;font:800 20px "Manrope",sans-serif;box-shadow:0 0 16px rgba(255,122,61,.5)}
+.dz-ch{border-radius:16px;background:#12151a}
+.dz-f{background:var(--accent-soft);color:#ffb07a}
+.dz-rank li.me{color:#ffb07a}
+.dz-g{background:linear-gradient(150deg,#22160f,#17171a 50%,#15171b);border-color:#33241a}
+/* tela de treino */
+.pl-top{background:rgba(15,17,21,.94)}
+.pl-th{border-radius:12px;background:#171a20}
+.coach-fab{background:#171a20;box-shadow:var(--glow)}
