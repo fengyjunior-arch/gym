@@ -852,7 +852,12 @@ $("#plans").onclick = async e => {
     await savePlans(); renderAll(); toast("Plano excluído.");
   }
 };
-$("#r-days").onclick = e => { const b = e.target.closest("[data-day]"); if (b){ state.rDay = +b.dataset.day; renderRoutines(); } };
+$("#r-ren").onclick = () => { const d = activePlan().dias[state.rDay]; $("#r-ren-form").hidden = false; $("#r-ren-in").value = d.nome; $("#r-ren-in").focus(); $("#r-ren-in").select(); };
+$("#r-ren-x").onclick = () => { $("#r-ren-form").hidden = true; };
+$("#r-ren-form").onsubmit = async e => { e.preventDefault(); const nome = $("#r-ren-in").value.trim().slice(0, 40); const d = activePlan().dias[state.rDay];
+  if (!nome){ toast("Digite um nome para o treino."); return; }
+  $("#r-ren-form").hidden = true; if (nome === d.nome) return; d.nome = nome; await savePlans(); renderAll(); renderLibrary(); toast("Nome do treino alterado."); };
+$("#r-days").onclick = e => { const b = e.target.closest("[data-day]"); if (b){ state.rDay = +b.dataset.day; $("#r-ren-form").hidden = true; renderRoutines(); } };
 $("#r-add").onclick = () => { tab("exercicios"); $("#l-day").value = state.rDay; };
 $("#r-list").onclick = async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
