@@ -258,7 +258,7 @@ const GIF_NEW = [["Assisted Sit Up",["abdomen"],"abdomen",1,"corpo","","assisted
 GIF_NEW.forEach(([nome,cats,musc,nivel,equip,m,f]) => LIBRARY.push({ nome, cats, musc, sec:[], nivel, equip, dica:"", gif:{ m, f }, gifOnly:true }));
 /* animação certa para o sexo do perfil: masculino → versão "m", feminino → versão "f"; sem sexo definido mostra tudo */
 const sexKey = () => ({ masculino:"m", feminino:"f" })[(state.profile || {}).sex] || "";
-function gifOf(e, small){ const g = e && e.gif; if (!g) return ""; const s = sexKey(), k = (s && g[s]) || g.m || g.f; return k ? (small ? "ex/t/" : "ex/") + k + ".webp" : ""; }
+function gifOf(e, small){ const g = e && e.gif; if (!g) return ""; const s = sexKey(), k = (s && g[s]) || ((!s || e.gifOnly) && (g.m || g.f)); return k ? (small ? "ex/t/" : "ex/") + k + ".webp" : ""; }
 const sexOk = e => !e.gifOnly || !sexKey() || !!e.gif[sexKey()];
 const catsOf = e => e.cats || (e.hidden ? [] : [({ quadriceps:"pernas", posterior:"pernas" })[e.musc] || e.musc]);
 const libVis = () => LIBRARY.filter(e => !e.hidden && sexOk(e));
@@ -506,7 +506,7 @@ function sprThumb(i){ const {s,c,r} = SPR(i); return `<span class="spr-t" style=
 function sprBig(i, f){ const {s,c,r} = SPR(i); return `background-image:url(sprites/f${f}_${s}.jpg);background-position:${c*100/9}% ${r*100/9}%`; }
 function thumb(info, ex){
   const lib = ex && LIBMAP.get(String(ex.nome).toLowerCase());
-  if (lib && lib.gif) return `<button class="thumb fig gif" data-act="how" data-n="${esc(ex.nome)}" aria-label="Como fazer ${esc(ex.nome)}"><img src="${gifOf(lib, 1)}" alt="" loading="lazy" decoding="async"></button>`;
+  if (lib && gifOf(lib)) return `<button class="thumb fig gif" data-act="how" data-n="${esc(ex.nome)}" aria-label="Como fazer ${esc(ex.nome)}"><img src="${gifOf(lib, 1)}" alt="" loading="lazy" decoding="async"></button>`;
   if (ex && LIBMAP.get(String(ex.nome).toLowerCase())?.foto) return `<button class="thumb fig" data-act="how" data-n="${esc(ex.nome)}" aria-label="Como fazer ${esc(ex.nome)}"><img src="${LIBMAP.get(String(ex.nome).toLowerCase()).foto}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"></button>`;
   if (ex) return `<button class="thumb fig" data-act="how" data-n="${esc(ex.nome)}" aria-label="Como fazer ${esc(ex.nome)}">${figSVG(patternOf(ex), 1, { label: ex.nome })}</button>`;
   if (!MUSC[info.musc]) return `<div class="thumb"><span class="lbl">${esc(EXTRA[info.musc]||"")}</span></div>`;
