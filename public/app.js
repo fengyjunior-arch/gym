@@ -519,7 +519,7 @@ function exRow(ex, pct, opts = {}){
   const rec = MUSC[info.musc] ? `<span class="mn">${MUSC[info.musc]}</span>${pct ? `<span class="pct" style="color:${recColor(pct[info.musc])}">${pct[info.musc]}%</span>` : ""}` : `<span class="mn">${esc(EXTRA[info.musc]||"")}</span>`;
   const tools = opts.edit ? `<button class="mini" data-act="swap" data-k="${key}" aria-expanded="false">Trocar</button><button class="mini" data-act="up" data-k="${key}">Subir</button><button class="mini" data-act="del" data-k="${key}">Remover</button>`
     : opts.lib ? `<button class="mini" data-act="add" data-k="${key}">+ Adicionar</button>` : "";
-  return `<div class="exrow">${thumb(info, ex)}<div class="mid"><div class="meta">${lvlBars(+ex.nivel || info.nivel)}<button class="mini" data-act="how" data-n="${esc(ex.nome)}">Como fazer</button>${tip ? `<button class="mini" data-act="tip" aria-expanded="false">Dica</button>` : ""}${tools}</div>
+  return `<div class="exrow">${thumb(info, ex)}<div class="mid"><div class="meta">${lvlBars(+ex.nivel || info.nivel)}${opts.lib ? "" : `<button class="mini" data-act="how" data-n="${esc(ex.nome)}">Como fazer</button>`}${tip ? `<button class="mini" data-act="tip" aria-expanded="false">Dica</button>` : ""}${tools}</div>
     <b>${esc(ex.nome)}</b><span class="rx">${rx}</span>${tip ? `<div class="tipbox" hidden>${esc(tip)}</div>` : ""}</div><div class="rec">${rec}</div></div>`;
 }
 function toggleTip(btn){ const box = btn.closest(".mid").querySelector(".tipbox"); if (!box) return; box.hidden = !box.hidden; btn.setAttribute("aria-expanded", !box.hidden); }
