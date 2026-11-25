@@ -259,6 +259,8 @@ GIF_NEW.forEach(([nome,cats,musc,nivel,equip,m,f]) => LIBRARY.push({ nome, cats,
 /* animação certa para o sexo do perfil: masculino → versão "m", feminino → versão "f"; sem sexo definido mostra tudo */
 const sexKey = () => ({ masculino:"m", feminino:"f" })[(state.profile || {}).sex] || "";
 function gifOf(e, small){ const g = e && e.gif; if (!g) return ""; const s = sexKey(), k = (s && g[s]) || ((!s || e.gifOnly) && (g.m || g.f)); return k ? (small ? "ex/t/" : "ex/") + k + ".webp" : ""; }
+const gifFor = e => e ? gifOf(LIBMAP.get(String(e.nome||"").toLowerCase())) : "";
+const figOr = e => { const g = e && gifOf(LIBMAP.get(String(e.nome||"").toLowerCase()), 1); return g ? `<img class="gthumb" src="${g}" alt="" loading="lazy" decoding="async">` : figSVG(patternOf(e), 1, { label:e.nome }); };
 const sexOk = e => !e.gifOnly || !sexKey() || !!e.gif[sexKey()];
 const catsOf = e => e.cats || (e.hidden ? [] : [({ quadriceps:"pernas", posterior:"pernas" })[e.musc] || e.musc]);
 const libVis = () => LIBRARY.filter(e => !e.hidden && sexOk(e));
@@ -1018,6 +1020,9 @@ function curEx(){ return wk?.list[wk.cur]; }
 function startPlayerAnim(){
   cancelAnimationFrame(plRAF); const t0 = performance.now(), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const frame = now => { const ex = curEx(); if (!ex || $("#p-treino").hidden){ plRAF = requestAnimationFrame(frame); return; }
+    const g = gifFor(ex), box = $("#pl-fig");
+    if (g){ if (box.dataset.g !== g){ box.dataset.g = g; box.innerHTML = `<img class="pl-gif" src="${g}" alt="Animação: ${esc(ex.nome)}">`; } plRAF = requestAnimationFrame(frame); return; }
+    delete box.dataset.g;
     const key = patternOf(ex), per = POSES[key]?.slow ? 4200 : 2600, c = ((now - t0) % per) / per;
     let t = reduce ? (c < .5 ? 0 : 1) : c < .15 ? 0 : c < .5 ? (c-.15)/.35 : c < .65 ? 1 : 1 - (c-.65)/.35;
     t = t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
@@ -1050,7 +1055,7 @@ function renderPlayer(){
   if (!wk) return;
   const ex = curEx();
   $("#pl-thumbs").innerHTML = wk.list.map((e,i) => { const ok = e.sets.length && e.sets.every(s => s.done);
-    return `<button class="pl-th${i===wk.cur?" on":""}${ok?" ok":""}${e.ss && i < wk.list.length-1?" ss":""}" data-i="${i}" aria-label="${esc(e.nome)}${ok?" (concluído)":""}">${figSVG(patternOf(e), 1, { label:e.nome })}${ok?`<span class="chk">✓</span>`:""}</button>`; }).join("")
+    return `<button class="pl-th${i===wk.cur?" on":""}${ok?" ok":""}${e.ss && i < wk.list.length-1?" ss":""}" data-i="${i}" aria-label="${esc(e.nome)}${ok?" (concluído)":""}">${figOr(e)}${ok?`<span class="chk">✓</span>`:""}</button>`; }).join("")
     + `<button class="pl-th add" id="pl-add" aria-label="Adicionar exercício">+</button>`;
   const sound = soundOn(); $("#pl-sound").setAttribute("aria-pressed", sound); $("#pl-sound-waves").style.display = sound ? "" : "none";
   const vo = voiceOn(); $("#pl-voice").setAttribute("aria-pressed", vo); $("#pl-voice-waves").style.display = vo ? "" : "none"; $("#pl-voice").hidden = !("speechSynthesis" in window);
@@ -1159,10 +1164,10 @@ $("#pl-tip").onclick = () => { const b = $("#pl-tipbox"); b.hidden = !b.hidden; 
 $("#pl-howto").onclick = () => { const ex = curEx(); if (ex) openHow(ex.nome); };
 $("#pl-edit-btn").onclick = () => { renderEdit(); openSheet("pl-edit"); };
 function renderEdit(){
-  $("#pl-edit-list").innerHTML = wk.list.map((e,i) => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figSVG(patternOf(e),1,{label:e.nome})}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${e.sets.filter(s=>s.done).length}/${e.sets.length} séries</span></div><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="mini" data-ed="up" data-i="${i}" ${i?"":"disabled"} aria-label="Subir">↑</button><button class="mini" data-ed="down" data-i="${i}" ${i<wk.list.length-1?"":"disabled"} aria-label="Descer">↓</button><button class="mini" data-ed="del" data-i="${i}" aria-label="Remover">✕</button></div></div>${i < wk.list.length-1 ? `<button class="ss-link" data-ed="ss" data-i="${i}" aria-pressed="${!!e.ss}">${e.ss ? "🔗 Superset com o próximo (toque para desfazer)" : "+ Fazer superset com o próximo"}</button>` : ""}`).join("") || `<p class="note">Nenhum exercício. Adicione abaixo.</p>`;
+  $("#pl-edit-list").innerHTML = wk.list.map((e,i) => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figOr(e)}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${e.sets.filter(s=>s.done).length}/${e.sets.length} séries</span></div><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="mini" data-ed="up" data-i="${i}" ${i?"":"disabled"} aria-label="Subir">↑</button><button class="mini" data-ed="down" data-i="${i}" ${i<wk.list.length-1?"":"disabled"} aria-label="Descer">↓</button><button class="mini" data-ed="del" data-i="${i}" aria-label="Remover">✕</button></div></div>${i < wk.list.length-1 ? `<button class="ss-link" data-ed="ss" data-i="${i}" aria-pressed="${!!e.ss}">${e.ss ? "🔗 Superset com o próximo (toque para desfazer)" : "+ Fazer superset com o próximo"}</button>` : ""}`).join("") || `<p class="note">Nenhum exercício. Adicione abaixo.</p>`;
   const q = $("#pl-q").value.trim().toLowerCase(), pf = normProfile(state.profile), have = new Set(wk.list.map(e => e.nome));
   const res = libVis().filter(e => !have.has(e.nome) && hasEquip(e.equip, pf.equip) && (!q || e.nome.toLowerCase().includes(q) || [MUSC[e.musc]||EXTRA[e.musc]||"", ...catsOf(e).map(c => CATS[c]||"")].join(" ").toLowerCase().includes(q))).slice(0, q ? 20 : 8);
-  $("#pl-add-list").innerHTML = res.map(e => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figSVG(patternOf(e),1,{label:e.nome})}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${MUSC[e.musc]||EXTRA[e.musc]}</span></div><button class="btn sm" data-addex="${esc(e.nome)}">Adicionar</button></div>`).join("") || `<p class="note">Nada encontrado.</p>`;
+  $("#pl-add-list").innerHTML = res.map(e => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figOr(e)}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${MUSC[e.musc]||EXTRA[e.musc]}</span></div><button class="btn sm" data-addex="${esc(e.nome)}">Adicionar</button></div>`).join("") || `<p class="note">Nada encontrado.</p>`;
 }
 $("#pl-q").oninput = renderEdit;
 $("#pl-edit-list").onclick = e => { const b = e.target.closest("[data-ed]"); if (!b) return; const i = +b.dataset.i, L = wk.list, curName = L[wk.cur]?.nome;
@@ -1737,7 +1742,7 @@ function busyAlts(ex){
   return libVis().filter(e => e.musc === info.musc && e.nome !== ex.nome && !have.has(e.nome) && hasEquip(e.equip, pf.equip))
     .sort((a,b) => ((a.equip === info.equip) - (b.equip === info.equip)) || Math.abs(a.nivel - info.nivel) - Math.abs(b.nivel - info.nivel)).slice(0, 8);
 }
-const altRow = (e, why) => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figSVG(patternOf(e),1,{label:e.nome})}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${why ? esc(why) : esc(EQUIP[e.equip] || "Peso do corpo")}</span></div><button class="btn sm" data-swap="${esc(e.nome)}">Trocar</button></div>`;
+const altRow = (e, why) => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figOr(e)}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${why ? esc(why) : esc(EQUIP[e.equip] || "Peso do corpo")}</span></div><button class="btn sm" data-swap="${esc(e.nome)}">Trocar</button></div>`;
 function openBusy(){
   const ex = curEx(); if (!ex) return;
   $("#pl-busy-sub").textContent = `Troque ${ex.nome} por outro exercício do mesmo músculo só no treino de hoje. Séries já feitas ficam registradas.`;
