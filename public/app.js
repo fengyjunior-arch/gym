@@ -557,16 +557,26 @@ function renderHome(){
   $("#h-fin").hidden = !d.finalizacao; $("#h-fin").innerHTML = `<b>Finalização</b>${esc(d.finalizacao)}`;
   $("#h-list").innerHTML = d.exercicios.map(e => exRow(e, pct)).join("") || `<p class="note">Nenhum exercício neste dia. Adicione em Rotinas.</p>`;
 }
+/* foco do treino: junta o foco dos exercícios, agrupado por músculo */
+function dayFoco(d){
+  const g = new Map();
+  for (const e of d.exercicios || []){ const info = infoOf(e), m = MUSC[info.musc] || EXTRA[info.musc]; if (!m) continue;
+    if (!g.has(m)) g.set(m, new Set()); const f = FOCO[e.nome]; if (f && !/ todo$|^Abdômen todo|\(geral\)/.test(f)) g.get(m).add(f.replace(/\s*\(.*\)/, "").replace(/ d[oa]s? (peito|ombro|costas|abdômen|panturrilha|bíceps|tríceps)$/i, "").toLowerCase()); }
+  return [...g].map(([m, fs]) => `${esc(m)}${fs.size ? ` <span class="note">(${esc([...fs].join(", "))})</span>` : ""}`).join(" · ");
+}
+let dayDelArm = null;
 function renderRoutines(){
   const P = activePlan(); if (!P) return;
   if (state.rDay >= P.dias.length) state.rDay = 0;
-  $("#plans").innerHTML = state.plans.map(p => `<div><span><b>${esc(p.nome)}</b><br><span class="note">${p.dias.length} treinos · ${p.fonte==="ia"?"gerado pela IA":p.fonte==="rapido"?"plano rápido":p.fonte==="pronto"?"programa pronto":"exemplo"}</span></span>
+  $("#plans").innerHTML = state.plans.map(p => `<div><span><b>${esc(p.nome)}</b><br><span class="note">${p.dias.length} treinos · ${p.fonte==="ia"?"gerado pela IA":p.fonte==="proprio"?"montado por você":p.fonte==="rapido"?"plano rápido":p.fonte==="pronto"?"programa pronto":"exemplo"}</span></span>
     <span class="row">${p.id===P.id ? `<span class="tag ok">Ativo</span>` : `<button class="btn sm" data-plan="use" data-id="${p.id}">Ativar</button>`}${state.plans.length>1?`<button class="btn sm danger" data-plan="del" data-id="${p.id}">Excluir</button>`:""}</span></div>`).join("");
   $("#r-name").textContent = P.nome;
-  $("#r-src").textContent = P.fonte === "ia" ? "Gerado pela IA" : P.fonte === "rapido" ? "Plano rápido" : P.fonte === "pronto" ? "Programa pronto" : "Exemplo";
+  $("#r-src").textContent = P.fonte === "ia" ? "Gerado pela IA" : P.fonte === "proprio" ? "Meu plano" : P.fonte === "rapido" ? "Plano rápido" : P.fonte === "pronto" ? "Programa pronto" : "Exemplo";
   $("#r-src").className = "tag" + (P.fonte === "ia" ? " ok" : "");
-  $("#r-days").innerHTML = P.dias.map((d,i) => `<button class="chip" data-day="${i}" aria-pressed="${i===state.rDay}">${esc(d.nome)}</button>`).join("");
-  const d = P.dias[state.rDay]; $("#r-day").textContent = d.nome + (d.foco ? " · " + d.foco : "");
+  $("#r-days").innerHTML = P.dias.map((d,i) => `<button class="chip" data-day="${i}" aria-pressed="${i===state.rDay}">${esc(d.nome)}</button>`).join("") + (P.dias.length < 7 ? `<button class="chip" data-day-add="1" aria-label="Adicionar um treino ao plano">+ Treino</button>` : "");
+  const d = P.dias[state.rDay], fz = dayFoco(d); $("#r-day").textContent = d.nome;
+  $("#r-foco").innerHTML = fz ? `<b>Foco do treino:</b> ${fz}` : d.foco ? `<b>Foco do treino:</b> ${esc(d.foco)}` : `<span class="note">Adicione exercícios para ver o foco deste treino.</span>`;
+  $("#r-day-tools").innerHTML = P.dias.length > 1 ? `<button class="mini rem" data-day-del="${state.rDay}">${dayDelArm === state.rDay ? "Toque de novo para excluir" : "Excluir este treino"}</button>` : "";
   const { pct } = recovery();
   $("#r-list").innerHTML = d.exercicios.map((e,i) => exRow(e, pct, { edit:true, key:i })).join("") || `<p class="note">Sem exercícios. Toque em “Adicionar exercício”.</p>`;
   $("#r-notes").textContent = P.observacoes || "";
@@ -835,7 +845,17 @@ document.querySelector("nav").onclick = e => { const b = e.target.closest("butto
 $("#open-profile").onclick = () => tab("perfil", "menu");
 $("#close-profile").onclick = () => showSec("perfil", "menu");
 $("#h-plans").onclick = () => tab("rotinas");
-$("#new-plan").onclick = () => tab("perfil");
+$("#new-plan").onclick = () => { const bx = $("#np-box"); bx.hidden = !bx.hidden; $("#np-form").hidden = true; };
+$("#np-quick").onclick = () => { $("#np-box").hidden = true; tab("perfil"); showSec("perfil", "dados"); };
+$("#np-own").onclick = () => { $("#np-form").hidden = false; $("#np-name").focus(); };
+$("#np-x").onclick = () => { $("#np-box").hidden = true; };
+$("#np-form").onsubmit = async e => { e.preventDefault();
+  const nome = $("#np-name").value.trim().slice(0, 40) || "Meu plano", n = +$("#np-n").value || 3;
+  const plan = { id:"p" + Date.now(), criado:new Date().toISOString(), nome, fonte:"proprio", observacoes:"",
+    dias: Array.from({ length:n }, (_, i) => ({ nome:"Treino " + "ABCDEFG"[i], foco:"", exercicios:[] })) };
+  state.plans = [plan, ...state.plans.filter(p => p.fonte !== "exemplo")]; state.activeId = plan.id; state.homeDay = null; state.rDay = 0;
+  await savePlans(); $("#np-box").hidden = true; $("#np-form").reset(); renderAll(); renderLibrary(); tab("treinos", "plano");
+  toast("Plano criado. Agora adicione os exercícios de cada treino."); };
 $("#h-days").onclick = e => { const b = e.target.closest("[data-day]"); if (b){ state.homeDay = +b.dataset.day; renderHome(); renderToday(); } };
 $("#h-list").onclick = e => { const b = e.target.closest('[data-act="tip"]'); if (b) toggleTip(b); };
 $("#h-start").onclick = () => startWorkout(state.homeDay ?? nextDayIdx());
@@ -857,7 +877,12 @@ $("#r-ren-x").onclick = () => { $("#r-ren-form").hidden = true; };
 $("#r-ren-form").onsubmit = async e => { e.preventDefault(); const nome = $("#r-ren-in").value.trim().slice(0, 40); const d = activePlan().dias[state.rDay];
   if (!nome){ toast("Digite um nome para o treino."); return; }
   $("#r-ren-form").hidden = true; if (nome === d.nome) return; d.nome = nome; await savePlans(); renderAll(); renderLibrary(); toast("Nome do treino alterado."); };
-$("#r-days").onclick = e => { const b = e.target.closest("[data-day]"); if (b){ state.rDay = +b.dataset.day; $("#r-ren-form").hidden = true; renderRoutines(); } };
+$("#r-day-tools").onclick = async e => { const b = e.target.closest("[data-day-del]"); if (!b) return; const i = +b.dataset.dayDel, P = activePlan();
+  if (dayDelArm !== i){ dayDelArm = i; renderRoutines(); setTimeout(() => { if (dayDelArm === i){ dayDelArm = null; renderRoutines(); } }, 4000); return; }
+  dayDelArm = null; const nome = P.dias[i].nome; P.dias.splice(i, 1); state.rDay = Math.max(0, i - 1); state.homeDay = null; await savePlans(); renderAll(); renderLibrary(); toast(`${nome} excluído do plano.`); };
+$("#r-days").onclick = async e => { if (e.target.closest("[data-day-add]")){ const P = activePlan(), used = new Set(P.dias.map(d => d.nome)); let k = 0; while (used.has("Treino " + "ABCDEFGHIJ"[k])) k++;
+    P.dias.push({ nome:"Treino " + "ABCDEFGHIJ"[k], foco:"", exercicios:[] }); state.rDay = P.dias.length - 1; await savePlans(); renderAll(); renderLibrary(); toast("Treino novo adicionado. Toque em Renomear para dar um nome."); return; }
+  const b = e.target.closest("[data-day]"); if (b){ state.rDay = +b.dataset.day; $("#r-ren-form").hidden = true; renderRoutines(); } };
 $("#r-add").onclick = () => { tab("exercicios"); $("#l-day").value = state.rDay; };
 $("#r-list").onclick = async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
