@@ -573,3 +573,8 @@ nav button[aria-selected="true"] svg{filter:drop-shadow(0 0 6px rgba(255,122,61,
 .thumb.gif img{width:100%;height:100%;object-fit:cover;display:block}
 .how-stage.gif{background:#fff}
 .how-stage.gif .how-fig img{width:100%;height:auto;max-height:300px;object-fit:contain;display:block;border-radius:8px}
+
+/* filtro de músculos compacto (linha única que desliza) */
+.chips.musc-mini{gap:5px;margin:-6px -16px 0;padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips.musc-mini::-webkit-scrollbar{display:none}
+.chips.musc-mini .chip{padding:1px 8px;font-size:11px;line-height:16px;font-weight:600;flex:0 0 auto}
