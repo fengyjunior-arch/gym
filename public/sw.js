@@ -1,6 +1,6 @@
 // Service worker do Ironmind: guarda o app no aparelho para abrir rápido e sem internet.
-const CACHE = "ironmind-musc003";
-const SHELL = ["./", "index.html", "styles.css?v=musc003", "app.js?v=musc003", "shim.js?v=musc003", "desafios.js?v=musc003", "config.js?v=musc003",
+const CACHE = "ironmind-musc004";
+const SHELL = ["./", "index.html", "styles.css?v=musc004", "app.js?v=musc004", "shim.js?v=musc004", "desafios.js?v=musc004", "config.js?v=musc004",
   "lib/supabase.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
