@@ -582,13 +582,23 @@ function renderRoutines(){
   $("#r-notes").textContent = P.observacoes || "";
 }
 let libShow = 30, libSig = "";
+const NIVEIS = [["", "Todas"], ["f", "Fácil"], ["m", "Médio"], ["d", "Difícil"]];
 function renderLibrary(){
   const P = activePlan(), pf = normProfile(state.profile), q = $("#l-q").value.trim().toLowerCase(), mine = $("#l-mine").checked, m = state.libMusc;
   $("#l-musc").innerHTML = [["todos","Todos"], ...Object.entries(CATS)].map(([k,t]) => `<button class="chip" data-m="${k}" aria-pressed="${k===m}">${t}</button>`).join("");
   const cur = $("#l-day").value; $("#l-day").innerHTML = P.dias.map((d,i) => `<option value="${i}">${esc(d.nome)}</option>`).join(""); if (cur && +cur < P.dias.length) $("#l-day").value = cur;
-  const list = LIBRARY.map((e,i) => [e,i]).filter(([e]) => !e.hidden && sexOk(e) && (m === "todos" || catsOf(e).includes(m)) && (!mine || hasEquip(e.equip, pf.equip)) && (!q || e.nome.toLowerCase().includes(q))).sort((x,y) => !!gifOf(y[0]) - !!gifOf(x[0])); // com animação primeiro
+  const base = LIBRARY.map((e,i) => [e,i]).filter(([e]) => !e.hidden && sexOk(e) && (m === "todos" || catsOf(e).includes(m)) && (!mine || hasEquip(e.equip, pf.equip)) && (!q || e.nome.toLowerCase().includes(q)));
+  /* filtros extras quando um músculo está escolhido: foco e dificuldade */
+  const sub = m !== "todos" && m !== "cardio" && m !== "mobilidade"; $("#l-foco").hidden = $("#l-nivel").hidden = !sub;
+  if (!sub){ state.libFoco = ""; state.libNivel = ""; }
+  const focos = sub ? [...new Set(base.map(([e]) => FOCO[e.nome]).filter(Boolean))].sort() : [];
+  if (state.libFoco && !focos.includes(state.libFoco)) state.libFoco = "";
+  if (sub){ $("#l-foco").innerHTML = `<span class="sublab">Foco</span>` + [["", "Todos"], ...focos.map(f => [f, f])].map(([k,t]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${k === (state.libFoco||"")}">${esc(t)}</button>`).join("");
+    $("#l-nivel").innerHTML = `<span class="sublab">Dificuldade</span>` + NIVEIS.map(([k,t]) => `<button class="chip" data-nv="${k}" aria-pressed="${k === (state.libNivel||"")}">${t}</button>`).join(""); }
+  const lv = e => +e.nivel || 1, nvOk = e => !state.libNivel || (state.libNivel === "f" ? lv(e) <= 2 : state.libNivel === "m" ? lv(e) === 3 : lv(e) >= 4);
+  const list = base.filter(([e]) => (!state.libFoco || FOCO[e.nome] === state.libFoco) && nvOk(e)).sort((x,y) => !!gifOf(y[0]) - !!gifOf(x[0])); // com animação primeiro
   const { pct } = recovery(), inDay = new Set((P.dias[+$("#l-day").value || 0]?.exercicios || []).map(x => x.nome));
-  const sig = [m, q, mine].join("|"); if (sig !== libSig){ libSig = sig; libShow = 30; }
+  const sig = [m, q, mine, state.libFoco, state.libNivel].join("|"); if (sig !== libSig){ libSig = sig; libShow = 30; }
   $("#l-list").innerHTML = list.length ? list.slice(0, libShow).map(([e,i]) => exRow(e, pct, { lib:true, key:i, added:inDay.has(e.nome) })).join("") + (list.length > libShow ? `<button class="btn lib-more" id="l-more">Mostrar mais (${list.length - libShow} restantes)</button>` : "") + `<p class="note lib-credit">${list.length} exercícios. Boa parte da lista: Free Exercise DB (domínio público).</p>` : `<p class="note">Nenhum exercício encontrado. Tente outro filtro ou desmarque “Só com meu equipamento”.</p>`;
   const more = $("#l-more"); if (more) more.onclick = () => { libShow += 30; renderLibrary(); };
 }
@@ -903,7 +913,9 @@ $("#r-list").onclick = async e => {
 
 /* biblioteca */
 $("#l-q").oninput = renderLibrary; $("#l-mine").onchange = renderLibrary; $("#l-day").onchange = renderLibrary;
-$("#l-musc").onclick = e => { const b = e.target.closest("[data-m]"); if (b){ state.libMusc = b.dataset.m; renderLibrary(); } };
+$("#l-musc").onclick = e => { const b = e.target.closest("[data-m]"); if (b){ if (state.libMusc !== b.dataset.m){ state.libFoco = ""; state.libNivel = ""; } state.libMusc = b.dataset.m; renderLibrary(); } };
+$("#l-foco").onclick = e => { const b = e.target.closest("[data-f]"); if (b){ state.libFoco = b.dataset.f; renderLibrary(); } };
+$("#l-nivel").onclick = e => { const b = e.target.closest("[data-nv]"); if (b){ state.libNivel = b.dataset.nv; renderLibrary(); } };
 $("#l-list").onclick = async e => {
   const b = e.target.closest("[data-act]"); if (!b) return; if (b.dataset.act === "tip") return toggleTip(b);
   const x = LIBRARY[+b.dataset.k], P = activePlan(), di = +$("#l-day").value || 0, d = P.dias[di], [s,r,rest] = RX[normProfile(state.profile).goals[0]] || RX.hipertrofia;

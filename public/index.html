@@ -16,7 +16,7 @@
 <link href="icons/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&amp;family=Manrope:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=plano001" rel="stylesheet"/>
+<link href="styles.css?v=filtro001" rel="stylesheet"/>
 </head>
 <body>
 <div class="auth" hidden="" id="auth">
@@ -100,6 +100,8 @@
 </div><div class="card" data-sec="exercicios">
 <h2>Exercícios</h2>
 <div class="chips scrollx musc-mini" id="l-musc"></div>
+<div class="chips scrollx musc-mini sub" hidden="" id="l-foco" aria-label="Filtrar pelo foco"></div>
+<div class="chips scrollx musc-mini sub" hidden="" id="l-nivel" aria-label="Filtrar pela dificuldade"></div>
 <input aria-label="Buscar exercício" id="l-q" placeholder="Buscar exercício"/>
 <div class="row between">
 <label style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg)"><input checked="" id="l-mine" type="checkbox"/> Só com meu equipamento</label>
@@ -510,7 +512,7 @@
 <div class="toast" hidden="" id="toast"></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=plano001"></script>
-<script src="shim.js?v=plano001"></script>
+<script src="config.js?v=filtro001"></script>
+<script src="shim.js?v=filtro001"></script>
 </body>
 </html>
