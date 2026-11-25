@@ -545,6 +545,7 @@ function coachTip(){
   if (days >= 4) t = `Faz ${days} dias desde o último treino. ` + t;
   return t;
 }
+const dayMuscNames = d => [...new Set((d?.exercicios || []).map(e => { const m = infoOf(e).musc; return MUSC[m] || EXTRA[m]; }).filter(Boolean))];
 function renderHome(){
   const P = activePlan(), { pct } = recovery(); if (!P) return;
   const nx = nextDayIdx(); if (state.homeDay == null || state.homeDay >= P.dias.length) state.homeDay = nx;
@@ -552,7 +553,8 @@ function renderHome(){
   $("#h-plan").textContent = P.nome;
   $("#h-when").textContent = state.homeDay === nx ? "Na sequência do plano" : "Você escolheu outro dia";
   $("#h-days").innerHTML = P.dias.map((x,i) => `<button class="chip" data-day="${i}" aria-pressed="${i===state.homeDay}">${esc(x.nome)}${i===nx?" ·  próximo":""}</button>`).join("");
-  $("#h-day").textContent = d.nome; $("#h-focus").textContent = d.foco || "";
+  $("#h-day").textContent = d.nome; const ms = dayMuscNames(d);
+  $("#h-focus").textContent = ms.length ? "Músculos: " + ms.join(" · ") : (d.foco || "");
   $("#h-warm").hidden = !d.aquecimento; $("#h-warm").innerHTML = `<b>Aquecimento</b>${esc(d.aquecimento)}`;
   $("#h-fin").hidden = !d.finalizacao; $("#h-fin").innerHTML = `<b>Finalização</b>${esc(d.finalizacao)}`;
   $("#h-list").innerHTML = d.exercicios.map(e => exRow(e, pct)).join("") || `<p class="note">Nenhum exercício neste dia. Adicione em Rotinas.</p>`;
@@ -2171,8 +2173,8 @@ function renderToday(){
   const y = new Date(); y.setDate(y.getDate() - 1); const hy = HEALTH.dias[ymd(y)] || HEALTH.dias[ymd()];
   const trainedToday = state.sessions.some(s => ymd(new Date(s.date)) === ymd());
   box.innerHTML = `<div class="tw-row" role="group" aria-label="Treinos do plano">${P.dias.map((x, i) => i === sel
-      ? `<button class="tw-tile on" data-tw="start" aria-current="true"><small>${i !== nx ? "Treino escolhido" : trainedToday ? "Treino de hoje feito ✓" : "Próximo treino"}</small><b>${esc(x.nome || "Treino")}</b><span>${trainedToday && i === nx ? "Toque para treinar de novo" : `${x.exercicios?.length || 0} exercícios · toque para iniciar`}</span></button>`
-      : `<button class="tw-tile" data-tday="${i}" aria-label="Escolher ${esc(x.nome)}"><small>${i === nx ? "Próximo" : "Treino"}</small><b>${esc(x.nome)}</b><span>${x.exercicios?.length || 0} exercícios</span></button>`).join("")}</div>
+      ? `<button class="tw-tile on" data-tw="start" aria-current="true"><small>${i !== nx ? "Treino escolhido" : trainedToday ? "Treino de hoje feito ✓" : "Próximo treino"}</small><b>${esc(x.nome || "Treino")}</b>${dayMuscNames(x).length ? `<em class="tw-musc">${esc(dayMuscNames(x).join(" · "))}</em>` : ""}<span>${trainedToday && i === nx ? "Toque para treinar de novo" : `${x.exercicios?.length || 0} exercícios · toque para iniciar`}</span></button>`
+      : `<button class="tw-tile" data-tday="${i}" aria-label="Escolher ${esc(x.nome)}"><small>${i === nx ? "Próximo" : "Treino"}</small><b>${esc(x.nome)}</b>${dayMuscNames(x).length ? `<em class="tw-musc">${esc(dayMuscNames(x).join(" · "))}</em>` : ""}<span>${x.exercicios?.length || 0} exercícios</span></button>`).join("")}</div>
     ${(() => { try { const X = xpState(); return `<button class="tw tw-lv" data-tw="xp" aria-label="Nível ${X.L}"><span class="lv-hex">${X.L}</span><span class="lv-m"><span class="lv-t"><b>Nível ${X.L} · ${esc(X.title)}</b><em>${X.cur.toLocaleString("pt-BR")} / ${X.need.toLocaleString("pt-BR")} XP</em></span><i class="lv-bar"><i style="width:${Math.max(3, X.cur / X.need * 100).toFixed(0)}%"></i></i><span class="lv-s">Faltam ${(X.need - X.cur).toLocaleString("pt-BR")} XP para o nível ${X.L + 1}</span></span></button>`; } catch { return ""; } })()}
     <button class="tw" data-tw="prog"><small>Sequência</small><b>${streakWeeks()} ${streakWeeks() === 1 ? "semana" : "semanas"} 🔥</b><span>${done} de ${goal} treinos nesta semana</span></button>
     <button class="tw" data-tw="water"><small>Água</small><b>${(ml/1000).toFixed(1).replace(".", ",")} de ${(wg/1000).toFixed(1).replace(".", ",")} L</b><span>Toque para +200 ml</span><i class="tw-bar" style="width:${Math.min(100, ml/wg*100).toFixed(0)}%"></i></button>
