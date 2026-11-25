@@ -583,3 +583,6 @@ nav button[aria-selected="true"] svg{filter:drop-shadow(0 0 6px rgba(255,122,61,
 .pl-gif{width:100%;height:100%;max-height:100%;object-fit:contain;border-radius:14px;background:#fff}
 .gthumb{width:100%;height:100%;object-fit:cover;border-radius:7px;display:block;background:#fff}
 .exrow .foco{display:block;font-size:12px;font-weight:600;color:var(--accent);margin:1px 0 2px}
+
+/* Não deixa o gesto de "puxar para baixo" recarregar o app sem querer (perdia a tela atual). */
+html,body{overscroll-behavior-y:none}

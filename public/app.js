@@ -790,6 +790,7 @@ function showSec(g, sec, noRender){
   P.querySelectorAll(".seg [data-s]").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sec));
   P.querySelectorAll(":scope > [data-sec]").forEach(el => el.hidden = el.dataset.sec !== sec);
   if (!noRender) SEC_RENDER[sec]?.();
+  if (!noRender) navSave();
 }
 function tab(name, sec){
   if (ALIAS[name] && !sec) [name, sec] = ALIAS[name];
@@ -802,7 +803,21 @@ function tab(name, sec){
   if (name === "progresso" || name === "comunidade" || name === "perfil") renderProgress();
   if (GROUPS[name]) showSec(name, sec || SEC[name]);
   if (name === "perfil") renderPerfilHead();
-  window.scrollTo(0,0);
+  window.scrollTo(0,0); navSave();
+}
+/* Lembra a tela aberta: se a página recarregar (ex.: puxar a tela para baixo), o app volta para o mesmo lugar. */
+var navReady = false;
+function navSave(){ if (!navReady) return; try { const n = PANELS.find(k => !$("#p-"+k).hidden) || "inicio";
+  sessionStorage.setItem("forja:nav", JSON.stringify({ n, s: GROUPS[n] ? SEC[n] : null, y: Math.round(window.scrollY), t: Date.now() })); } catch {} }
+var navScrollT = null; addEventListener("scroll", () => { clearTimeout(navScrollT); navScrollT = setTimeout(navSave, 250); }, { passive:true });
+addEventListener("pagehide", navSave); document.addEventListener("visibilitychange", () => { if (document.hidden) navSave(); });
+function navRestore(){
+  let v = null; try { v = JSON.parse(sessionStorage.getItem("forja:nav")); } catch {}
+  navReady = true; if (!v || !PANELS.includes(v.n) || Date.now() - v.t > 6*36e5) return;
+  if (v.n === "treino"){ let d = null; try { d = JSON.parse(localStorage.getItem("forja:draft")); } catch {}
+    const P = activePlan(); if (d && P && d.planoId === P.id && P.dias[d.diaIdx] && Date.now() - d.start < 6*36e5) startWorkout(d.diaIdx); return; }
+  if (v.n === "inicio") return;
+  tab(v.n, v.s || undefined); if (v.y) setTimeout(() => window.scrollTo(0, v.y), 350);
 }
 function renderPerfilHead(){
   const pf = normProfile(state.profile); $("#pf-av").textContent = (pf.name || "A").trim().charAt(0).toUpperCase();
@@ -1012,7 +1027,7 @@ function startWorkout(i){
   const P = activePlan(), d = P.dias[i]; let draft = null;
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); } catch {}
   if (draft && draft.planoId === P.id && draft.diaIdx === i && Date.now() - draft.start < 6*36e5){ wk = draft; toast("Continuando o treino de onde você parou."); }
-  else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), cur:0, list:d.exercicios.map(mkEx), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" };
+  else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), cur:0, list:d.exercicios.map(mkEx), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" }; saveDraft();
     const w = wk; window.ironmindFichas?.iniciar().then(id => { if (wk === w && !w.fk){ w.fk = id; saveDraft(); } }).catch(() => {}); }
   state.workoutDay = i; rest = null; voiceCur = -1; keepAwake(true); applyFocus();
   tab("treino"); renderPlayer(); clearInterval(wkTimer); wkTimer = setInterval(tickPlayer, 200); startPlayerAnim();
@@ -2396,7 +2411,7 @@ showSec("progresso", SEC.progresso, true); showSec("treinos", SEC.treinos, true)
     state.sessions = ss || []; const have = new Set(state.sessions.map(x => x.date)); PENDING.forEach(x => { if (!have.has(x.date)) state.sessions.push(x); }); state.sessions.sort((a,b) => a.date.localeCompare(b.date));
   } catch { $("#sync").textContent = "Sem conexão com seus dados"; }
   renderAll();
-  if (!state.profile) tab("perfil");
+  if (!state.profile){ navReady = true; tab("perfil"); } else navRestore();
   try { const [cf, ag, mt, hl, cy, cx, d30] = await Promise.all([store.get("config"), store.get("agua"), store.get("metas"), store.get("saude"), store.get("ciclo"), store.get("meus_exercicios"), store.get("desafio30")]); if (Array.isArray(cx)){ CUSTOM = cx; applyCustom(); } if (d30) D30S = d30; if (hl) HEALTH = { dias:{}, ...hl }; if (cy) CICLO = { ...CICLO, ...cy }; if (cf) CFG = { ...CFG_DEF, ...cf }; if (ag) WATER = { meta:null, dias:{}, log:[], ...ag }; if (Array.isArray(mt)) GOALS_L = mt; } catch {}
   store.endPreload?.();
   renderWater(); renderGoals(); renderHealth(); renderToday(); renderCycle(); renderSwapWarn(); renderHome(); renderD30(); renderCustom(); renderLibrary();
