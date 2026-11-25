@@ -579,3 +579,4 @@ nav button[aria-selected="true"] svg{filter:drop-shadow(0 0 6px rgba(255,122,61,
 .chips.musc-mini::-webkit-scrollbar{display:none}
 .chips.musc-mini .chip{padding:1px 8px;font-size:11px;line-height:16px;font-weight:600;flex:0 0 auto}
 .mini.added{color:var(--ok);border-color:var(--ok);background:var(--ok-soft);cursor:default}
+.mini.rem{color:#ff8787;border-color:#ff8787}

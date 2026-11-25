@@ -518,7 +518,7 @@ function exRow(ex, pct, opts = {}){
   const rx = opts.lib ? `${esc(EQUIP[info.equip] || "Peso do corpo")}` : `${n} séries × ${esc(ex.reps)} reps${sg ? ` × ${String(sg.kg).replace(".", ",")} kg` : ""}${sg?.up ? ` <span class="up">↑ subiu</span>` : ""}${ex.ss ? ` <span class="up">· superset com o próximo</span>` : ""}`;
   const rec = MUSC[info.musc] ? `<span class="mn">${MUSC[info.musc]}</span>${pct ? `<span class="pct" style="color:${recColor(pct[info.musc])}">${pct[info.musc]}%</span>` : ""}` : `<span class="mn">${esc(EXTRA[info.musc]||"")}</span>`;
   const tools = opts.edit ? `<button class="mini" data-act="swap" data-k="${key}" aria-expanded="false">Trocar</button><button class="mini" data-act="up" data-k="${key}">Subir</button><button class="mini" data-act="del" data-k="${key}">Remover</button>`
-    : opts.lib ? (opts.added ? `<span class="mini added" aria-label="Já está no treino escolhido">✓ Adicionado</span>` : `<button class="mini" data-act="add" data-k="${key}">+ Adicionar</button>`) : "";
+    : opts.lib ? (opts.added ? `<span class="mini added" aria-label="Já está no treino escolhido">✓ Adicionado</span><button class="mini rem" data-act="rem" data-k="${key}" aria-label="Remover ${esc(ex.nome)} do treino">Remover</button>` : `<button class="mini" data-act="add" data-k="${key}">+ Adicionar</button>`) : "";
   return `<div class="exrow">${thumb(info, ex)}<div class="mid"><div class="meta">${lvlBars(+ex.nivel || info.nivel)}${opts.lib ? "" : `<button class="mini" data-act="how" data-n="${esc(ex.nome)}">Como fazer</button>`}${tip ? `<button class="mini" data-act="tip" aria-expanded="false">Dica</button>` : ""}${tools}</div>
     <b>${esc(ex.nome)}</b><span class="rx">${rx}</span>${tip ? `<div class="tipbox" hidden>${esc(tip)}</div>` : ""}</div><div class="rec">${rec}</div></div>`;
 }
@@ -858,6 +858,7 @@ $("#l-musc").onclick = e => { const b = e.target.closest("[data-m]"); if (b){ st
 $("#l-list").onclick = async e => {
   const b = e.target.closest("[data-act]"); if (!b) return; if (b.dataset.act === "tip") return toggleTip(b);
   const x = LIBRARY[+b.dataset.k], P = activePlan(), di = +$("#l-day").value || 0, d = P.dias[di], [s,r,rest] = RX[normProfile(state.profile).goals[0]] || RX.hipertrofia;
+  if (b.dataset.act === "rem"){ const j = d.exercicios.findIndex(e => e.nome === x.nome); if (j < 0) return; d.exercicios.splice(j, 1); if (d.exercicios.length) d.exercicios.at(-1).ss = false; await savePlans(); renderAll(); renderLibrary(); toast(`Removido do ${d.nome}.`); return; }
   if (d.exercicios.some(e => e.nome === x.nome)){ toast(`${x.nome} já está no ${d.nome}.`); return; }
   d.exercicios.push({ nome:x.nome, series:s, reps: x.musc === "cardio" ? "10 min" : x.musc === "mobilidade" ? "60s" : r, descanso:rest, dica:x.dica, musculo:x.musc, nivel:x.nivel });
   await savePlans(); renderAll(); renderLibrary(); toast(`Adicionado ao ${d.nome}.`);
