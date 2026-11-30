@@ -189,7 +189,12 @@
     $("#auth-send").disabled = true; say("Enviando…");
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: nome ? { name: nome } : undefined } });
     $("#auth-send").disabled = false;
-    if (error) say("Não consegui enviar: " + error.message, true);
+    if (error) {
+      const semRede = /fetch|network|Load failed/i.test(error.message || "");
+      if (semRede && !navigator.onLine) say("Você está sem internet. Ligue o Wi-Fi ou os dados móveis e tente de novo.", true);
+      else if (semRede) say("Não consegui falar com o servidor do Ironmind. Ele pode estar pausado ou fora do ar: tente de novo em alguns minutos. (" + error.message + ")", true);
+      else say("Não consegui enviar: " + error.message, true);
+    }
     else say("Pronto! Abra o e-mail que enviamos para " + email + " e toque no link para entrar.");
   };
   window.ironmindSignOut = async () => { try { await sb.auth.signOut(); } catch {} try { Object.keys(localStorage).filter(k => k.startsWith(CK) || k.startsWith("forja:")).forEach(k => localStorage.removeItem(k)); } catch {} location.reload(); };
