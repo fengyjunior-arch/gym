@@ -625,3 +625,5 @@ html,body{overscroll-behavior-y:none}
 .pl-one .ativo ~ .tw-dots i{background:rgba(0,0,0,.25)}.pl-one .ativo ~ .tw-dots i.on{background:var(--accent-ink,#1a1a1a)}
 .plans > .pl-one{display:block;padding:0;border:0;gap:0}
 .pl-one .pl-tile{box-sizing:border-box;max-width:100%}
+.np-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.np-opts .btn{min-width:0;white-space:normal;line-height:1.2;padding-left:8px;padding-right:8px}
