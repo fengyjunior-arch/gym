@@ -642,3 +642,6 @@ html,body{overscroll-behavior-y:none}
 .pl-stage{height:min(34vh,280px);min-height:220px}
 .pl-fig{overflow:hidden;container-type:size}
 .pl-gif{width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-width:100%;max-height:100%;aspect-ratio:1/1;object-fit:contain;object-position:center;background:#fff}
+
+/* nome do exercício em uma linha */
+.pl-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

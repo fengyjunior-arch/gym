@@ -1180,7 +1180,7 @@ function renderPlayer(){
   if (!ex){ $("#pl-name").textContent = "Nenhum exercício"; $("#pl-rows").innerHTML = `<p class="note" style="padding:0 16px">Toque em Editar para adicionar exercícios.</p>`; $("#pl-main").textContent = "Adicionar exercício"; return; }
   const info = infoOf(ex), prev = lastFor(ex.nome), firstOpen = ex.sets.findIndex(s => !s.done);
   $("#pl-lvl").innerHTML = `${lvlBars(+ex.nivel || info.nivel)} <span class="note">${MUSC[info.musc] || EXTRA[info.musc] || ""} · exercício ${wk.cur+1} de ${wk.list.length}</span>${(() => { const [a,b] = ssGroup(wk.cur); return b > a ? ` <span class="tag ss-tag">Superset ${wk.cur-a+1}/${b-a+1}</span>` : ""; })()}`;
-  $("#pl-name").textContent = ex.nome;
+  $("#pl-name").textContent = ex.nome; $("#pl-name").title = ex.nome; fitName();
   $("#pl-rest-set").textContent = `${restSecs(ex.descanso)} s de descanso · alterar`;
   const showWarm = wk.aquecimento && !wk.list.some(e => e.sets.some(s => s.done));
   $("#pl-warm").hidden = !showWarm; $("#pl-warm").innerHTML = `<b>Aquecimento</b>${esc(wk.aquecimento)}`;
@@ -1207,6 +1207,14 @@ function renderPlayer(){
   $("#pl-ex-last").textContent = lastNote ? `Nota de ${new Date(lastNote[0]).toLocaleDateString("pt-BR", { day:"numeric", month:"short" })}: ${lastNote[1]}` : "";
   voiceExChange();
 }
+/* nome do exercício sempre em uma linha: diminui a letra até caber (mínimo 16 px), depois corta com "…" */
+function fitName(){
+  const el = $("#pl-name"); if (!el || !el.clientWidth) return;
+  const max = $("#p-treino").classList.contains("focus") ? Math.min(52, Math.max(34, innerWidth * .1)) : 28;
+  let f = max; el.style.fontSize = f + "px";
+  while (f > 16 && el.scrollWidth > el.clientWidth + 1){ f -= 1; el.style.fontSize = f + "px"; }
+}
+addEventListener("resize", () => { if (wk && !$("#p-treino").hidden) fitName(); });
 function mainAction(){
   unlockAudio();
   const ex = curEx(); if (!ex){ openSheet("pl-edit"); return; }
@@ -2224,7 +2232,7 @@ $("#today").onclick = e => { if (Date.now() - twSwiped < 400) return;
 /* ---------- modo foco ---------- */
 let FOCUS_MEM = false;
 const focusOn = () => { try { const v = localStorage.getItem("forja:focus"); return v === null ? FOCUS_MEM : v === "1"; } catch { return FOCUS_MEM; } };
-function applyFocus(){ const on = focusOn(); $("#p-treino").classList.toggle("focus", on); $("#pl-focus").setAttribute("aria-pressed", on); }
+function applyFocus(){ const on = focusOn(); $("#p-treino").classList.toggle("focus", on); $("#pl-focus").setAttribute("aria-pressed", on);  fitName(); }
 $("#pl-focus").onclick = () => { const on = !focusOn(); FOCUS_MEM = on; try { localStorage.setItem("forja:focus", on ? "1" : "0"); } catch {} applyFocus(); toast(on ? "Modo foco ligado" : "Modo foco desligado"); };
 
 /* ---------- ciclo menstrual ---------- */
