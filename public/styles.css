@@ -606,3 +606,21 @@ html,body{overscroll-behavior-y:none}
 .h-musc:empty{display:none}
 .tw-tile .tw-musc{font-style:normal;font-size:12px;font-weight:700;line-height:1.3;white-space:normal;max-width:150px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--accent)}
 .tw-tile.on .tw-musc{max-width:260px;color:var(--accent-ink)}
+
+/* cartão do treino da vez: largura toda, setas e deslize */
+.tw-one{grid-column:1/-1;position:relative;touch-action:pan-y}
+.tw-one .tw-tile.on{width:100%;min-width:0;min-height:112px;padding:14px 18px 26px;transition:transform .2s ease}
+.tw-one.multi .tw-tile.on{padding-left:54px;padding-right:54px}
+.tw-one .tw-tile b{font-size:22px;white-space:normal}.tw-one .tw-tile span{white-space:normal}
+.tw-one .tw-tile.on .tw-musc{max-width:none}
+.tw-arr{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.22);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.tw-arr:active{background:rgba(0,0,0,.38)}
+.tw-arr.prev{left:8px}.tw-arr.next{right:8px}
+.tw-arr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tw-dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.tw-dots i{width:6px;height:6px;border-radius:3px;background:rgba(0,0,0,.25);transition:width .2s}
+.tw-dots i.on{width:18px;background:var(--accent-ink,#1a1a1a)}
+.tw-tile.in-r{animation:twInR .22s ease}.tw-tile.in-l{animation:twInL .22s ease}
+@keyframes twInR{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes twInL{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tw-tile.in-r,.tw-tile.in-l{animation:none}}

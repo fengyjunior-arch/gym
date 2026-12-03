@@ -2172,16 +2172,33 @@ function renderToday(){
   const nx = nextDayIdx(), sel = state.homeDay != null && state.homeDay < P.dias.length ? state.homeDay : nx, d = P.dias[sel], goal = +normProfile(state.profile).days || 3, done = weekCount(0), ml = +WATER.dias[ymd()] || 0, wg = waterGoal();
   const y = new Date(); y.setDate(y.getDate() - 1); const hy = HEALTH.dias[ymd(y)] || HEALTH.dias[ymd()];
   const trainedToday = state.sessions.some(s => ymd(new Date(s.date)) === ymd());
-  box.innerHTML = `<div class="tw-row" role="group" aria-label="Treinos do plano">${P.dias.map((x, i) => i === sel
-      ? `<button class="tw-tile on" data-tw="start" aria-current="true"><small>${i !== nx ? "Treino escolhido" : trainedToday ? "Treino de hoje feito ✓" : "Próximo treino"}</small><b>${esc(x.nome || "Treino")}</b>${dayMuscNames(x).length ? `<em class="tw-musc">${esc(dayMuscNames(x).join(" · "))}</em>` : ""}<span>${trainedToday && i === nx ? "Toque para treinar de novo" : `${x.exercicios?.length || 0} exercícios · toque para iniciar`}</span></button>`
-      : `<button class="tw-tile" data-tday="${i}" aria-label="Escolher ${esc(x.nome)}"><small>${i === nx ? "Próximo" : "Treino"}</small><b>${esc(x.nome)}</b>${dayMuscNames(x).length ? `<em class="tw-musc">${esc(dayMuscNames(x).join(" · "))}</em>` : ""}<span>${x.exercicios?.length || 0} exercícios</span></button>`).join("")}</div>
+  const n = P.dias.length, musc = dayMuscNames(d), anim = state.twAnim || ""; state.twAnim = "";
+  box.innerHTML = `<div class="tw-one${n > 1 ? " multi" : ""}" role="group" aria-label="Treinos do plano. Deslize para os lados para trocar">
+      <button class="tw-tile on${anim}" data-tw="start" aria-current="true"><small>${sel !== nx ? "Treino escolhido" : trainedToday ? "Treino de hoje feito ✓" : "Próximo treino"}${n > 1 ? ` · ${sel + 1} de ${n}` : ""}</small><b>${esc(d.nome || "Treino")}</b>${musc.length ? `<em class="tw-musc">${esc(musc.join(" · "))}</em>` : ""}<span>${trainedToday && sel === nx ? "Toque para treinar de novo" : `${d.exercicios?.length || 0} exercícios · toque para iniciar`}</span></button>
+      ${n > 1 ? `<button class="tw-arr prev" data-tstep="-1" aria-label="Treino anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="tw-arr next" data-tstep="1" aria-label="Próximo treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="tw-dots" aria-hidden="true">${P.dias.map((_, i) => `<i class="${i === sel ? "on" : ""}${i === nx ? " nx" : ""}"></i>`).join("")}</div>` : ""}</div>
     ${(() => { try { const X = xpState(); return `<button class="tw tw-lv" data-tw="xp" aria-label="Nível ${X.L}"><span class="lv-hex">${X.L}</span><span class="lv-m"><span class="lv-t"><b>Nível ${X.L} · ${esc(X.title)}</b><em>${X.cur.toLocaleString("pt-BR")} / ${X.need.toLocaleString("pt-BR")} XP</em></span><i class="lv-bar"><i style="width:${Math.max(3, X.cur / X.need * 100).toFixed(0)}%"></i></i><span class="lv-s">Faltam ${(X.need - X.cur).toLocaleString("pt-BR")} XP para o nível ${X.L + 1}</span></span></button>`; } catch { return ""; } })()}
     <button class="tw" data-tw="prog"><small>Sequência</small><b>${streakWeeks()} ${streakWeeks() === 1 ? "semana" : "semanas"} 🔥</b><span>${done} de ${goal} treinos nesta semana</span></button>
     <button class="tw" data-tw="water"><small>Água</small><b>${(ml/1000).toFixed(1).replace(".", ",")} de ${(wg/1000).toFixed(1).replace(".", ",")} L</b><span>Toque para +200 ml</span><i class="tw-bar" style="width:${Math.min(100, ml/wg*100).toFixed(0)}%"></i></button>
     ${hy && (hy.passos != null || hy.sono != null) ? `<button class="tw" data-tw="health"><small>Ontem</small><b>${hy.passos != null ? hy.passos.toLocaleString("pt-BR") + " passos" : ""}</b><span>${hy.sono != null ? `Sono: ${Math.floor(hy.sono/60)}h${String(hy.sono%60).padStart(2,"0")}` : ""}</span></button>` : ""}${(() => { const p = cyclePhase(); return p ? `<button class="tw" data-tw="cy"><small>Ciclo</small><b>Fase ${p.t.toLowerCase()}</b><span>Dia ${p.day} · ${p.f < 1 ? `carga ${Math.round((1 - p.f) * 100)}% menor` : "treino normal"}</span></button>` : ""; })()}`;
-  const row = box.querySelector(".tw-row"), on = row?.querySelector(".on"); if (row && on) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (on.previousElementSibling ? 40 : 0);
 }
-$("#today").onclick = e => { const td = e.target.closest("[data-tday]"); if (td){ state.homeDay = +td.dataset.tday; renderHome(); renderToday(); return; }
+function stepHomeDay(dir){
+  const P = activePlan(); if (!P || P.dias.length < 2) return;
+  const cur = state.homeDay != null && state.homeDay < P.dias.length ? state.homeDay : nextDayIdx();
+  state.homeDay = (cur + dir + P.dias.length) % P.dias.length; state.twAnim = dir > 0 ? " in-r" : " in-l";
+  renderHome(); renderToday();
+}
+let twTouch = null, twSwiped = 0;
+$("#today").addEventListener("touchstart", e => { const t = e.touches[0]; twTouch = e.target.closest(".tw-one") && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+$("#today").addEventListener("touchmove", e => { if (!twTouch) return; const t = e.touches[0], dx = t.clientX - twTouch.x, dy = t.clientY - twTouch.y;
+  if (twTouch.h == null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) twTouch.h = Math.abs(dx) > Math.abs(dy);
+  if (twTouch.h){ e.preventDefault(); const c = $("#today .tw-tile.on"); if (c){ c.style.transition = "none"; c.style.transform = `translateX(${dx * .6}px)`; } } }, { passive: false });
+$("#today").addEventListener("touchend", e => { if (!twTouch) return; const t = e.changedTouches[0], dx = t.clientX - twTouch.x, h = twTouch.h; twTouch = null;
+  const c = $("#today .tw-tile.on"); if (c){ c.style.transition = ""; c.style.transform = ""; }
+  if (h && Math.abs(dx) > 45){ twSwiped = Date.now(); stepHomeDay(dx < 0 ? 1 : -1); } });
+$("#today").addEventListener("touchcancel", () => { twTouch = null; const c = $("#today .tw-tile.on"); if (c){ c.style.transition = ""; c.style.transform = ""; } });
+$("#today").onclick = e => { if (Date.now() - twSwiped < 400) return;
+  const st = e.target.closest("[data-tstep]"); if (st){ stepHomeDay(+st.dataset.tstep); return; }
   const b = e.target.closest("[data-tw]"); if (!b) return; const k = b.dataset.tw;
   if (k === "start") $("#h-start").click();
   else if (k === "prog"){ prSec("resumo"); tab("progresso"); }
