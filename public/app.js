@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const state = { profile:null, plans:[], activeId:null, sessions:[], rDay:0, homeDay:null, workoutDay:null, libMusc:"todos" };
+const state = { profile:null, plans:[], activeId:null, planView:null, sessions:[], rDay:0, homeDay:null, workoutDay:null, libMusc:"todos" };
 let store = null, sample = null;
 
 /* ---------- armazenamento: db por usuário, com fallback local ---------- */
@@ -565,6 +565,26 @@ function renderHome(){
   $("#h-fin").hidden = !d.finalizacao; $("#h-fin").innerHTML = `<b>Finalização</b>${esc(d.finalizacao)}`;
   $("#h-list").innerHTML = d.exercicios.map(e => exRow(e, pct, { home:true })).join("") || `<p class="note">Nenhum exercício neste dia. Adicione em Rotinas.</p>`;
 }
+/* planos: um cartão por vez, começando pelo ativo; setas, deslize e bolinhas */
+const planSrc = p => p.fonte==="ia"?"gerado pela IA":p.fonte==="proprio"?"montado por você":p.fonte==="rapido"?"plano rápido":p.fonte==="pronto"?"programa pronto":"exemplo";
+function renderPlanCard(P){
+  const box = $("#plans"); if (!box) return; P = P || activePlan(); if (!P) return;
+  const n = state.plans.length; let i = state.plans.findIndex(p => p.id === state.planView); if (i < 0){ i = state.plans.findIndex(p => p.id === P.id); state.planView = P.id; }
+  const p = state.plans[i], on = p.id === P.id, anim = state.plAnim || ""; state.plAnim = "";
+  const dias = (p.dias || []).map(d => d.nome || "Treino");
+  box.innerHTML = `<div class="tw-one pl-one${n > 1 ? " multi" : ""}" role="group" aria-label="Seus planos. Deslize para os lados para trocar">
+    <div class="tw-tile pl-tile on${on ? " ativo" : ""}${anim}"><small>${on ? "Plano ativo ✓" : "Outro plano"}${n > 1 ? ` · ${i + 1} de ${n}` : ""}</small><b>${esc(p.nome)}</b>
+      <span>${dias.length} ${dias.length === 1 ? "treino" : "treinos"} · ${planSrc(p)}</span>
+      ${dias.length ? `<em class="tw-musc">${esc(dias.join(" · "))}</em>` : ""}
+      <span class="pl-acts">${on ? `<button class="btn sm pl-on" disabled aria-disabled="true">✓ Plano ativo</button>` : `<button class="btn sm pl-use" data-plan="use" data-id="${p.id}">Ativar plano</button>`}${n > 1 ? `<button class="btn sm pl-del" data-plan="del" data-id="${p.id}">${delArm === p.id ? "Confirmar exclusão" : "Excluir"}</button>` : ""}</span></div>
+    ${n > 1 ? `<button class="tw-arr prev" data-pstep="-1" aria-label="Plano anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="tw-arr next" data-pstep="1" aria-label="Próximo plano"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="tw-dots" aria-hidden="true">${state.plans.map((q, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
+}
+function stepPlan(dir){
+  const n = state.plans.length; if (n < 2) return;
+  const i = Math.max(0, state.plans.findIndex(p => p.id === state.planView));
+  state.planView = state.plans[(i + dir + n) % n].id; state.plAnim = dir > 0 ? " in-r" : " in-l"; delArm = null; renderPlanCard();
+}
 /* foco do treino: junta o foco dos exercícios, agrupado por músculo */
 function dayFoco(d){
   const g = new Map();
@@ -576,8 +596,7 @@ let dayDelArm = null;
 function renderRoutines(){
   const P = activePlan(); if (!P) return;
   if (state.rDay >= P.dias.length) state.rDay = 0;
-  $("#plans").innerHTML = state.plans.map(p => `<div><span><b>${esc(p.nome)}</b><br><span class="note">${p.dias.length} treinos · ${p.fonte==="ia"?"gerado pela IA":p.fonte==="proprio"?"montado por você":p.fonte==="rapido"?"plano rápido":p.fonte==="pronto"?"programa pronto":"exemplo"}</span></span>
-    <span class="row">${p.id===P.id ? `<span class="tag ok">Ativo</span>` : `<button class="btn sm" data-plan="use" data-id="${p.id}">Ativar</button>`}${state.plans.length>1?`<button class="btn sm danger" data-plan="del" data-id="${p.id}">Excluir</button>`:""}</span></div>`).join("");
+  renderPlanCard(P);
   $("#r-name").textContent = P.nome;
   $("#r-src").textContent = P.fonte === "ia" ? "Gerado pela IA" : P.fonte === "proprio" ? "Meu plano" : P.fonte === "rapido" ? "Plano rápido" : P.fonte === "pronto" ? "Programa pronto" : "Exemplo";
   $("#r-src").className = "tag" + (P.fonte === "ia" ? " ok" : "");
@@ -881,12 +900,23 @@ $("#h-start").onclick = () => startWorkout(state.homeDay ?? nextDayIdx());
 
 /* rotinas: planos e edição */
 let delArm = null;
-$("#plans").onclick = async e => {
+let plTouch = null, plSwiped = 0;
+const plTile = () => $("#plans .pl-tile");
+$("#plans").addEventListener("touchstart", e => { const t = e.touches[0]; plTouch = e.target.closest(".pl-one") && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+$("#plans").addEventListener("touchmove", e => { if (!plTouch) return; const t = e.touches[0], dx = t.clientX - plTouch.x, dy = t.clientY - plTouch.y;
+  if (plTouch.h == null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) plTouch.h = Math.abs(dx) > Math.abs(dy);
+  if (plTouch.h){ e.preventDefault(); const c = plTile(); if (c){ c.style.transition = "none"; c.style.transform = `translateX(${dx * .6}px)`; } } }, { passive: false });
+$("#plans").addEventListener("touchend", e => { if (!plTouch) return; const t = e.changedTouches[0], dx = t.clientX - plTouch.x, h = plTouch.h; plTouch = null;
+  const c = plTile(); if (c){ c.style.transition = ""; c.style.transform = ""; }
+  if (h && Math.abs(dx) > 45){ plSwiped = Date.now(); stepPlan(dx < 0 ? 1 : -1); } });
+$("#plans").addEventListener("touchcancel", () => { plTouch = null; const c = plTile(); if (c){ c.style.transition = ""; c.style.transform = ""; } });
+$("#plans").onclick = async e => { if (Date.now() - plSwiped < 400) return;
+  const st = e.target.closest("[data-pstep]"); if (st){ stepPlan(+st.dataset.pstep); return; }
   const b = e.target.closest("[data-plan]"); if (!b) return; const id = b.dataset.id;
-  if (b.dataset.plan === "use"){ state.activeId = id; state.homeDay = null; state.rDay = 0; await savePlans(); renderAll(); toast("Plano ativado."); }
+  if (b.dataset.plan === "use"){ state.activeId = id; state.planView = id; state.homeDay = null; state.rDay = 0; await savePlans(); renderAll(); toast("Plano ativado."); }
   else if (b.dataset.plan === "del"){
     if (delArm !== id){ delArm = id; b.textContent = "Confirmar exclusão"; setTimeout(() => { if (delArm === id){ delArm = null; renderRoutines(); } }, 4000); return; }
-    delArm = null; state.plans = state.plans.filter(p => p.id !== id); if (state.activeId === id){ state.activeId = state.plans[0].id; state.homeDay = null; }
+    delArm = null; state.plans = state.plans.filter(p => p.id !== id); if (state.activeId === id){ state.activeId = state.plans[0].id; state.homeDay = null; } state.planView = null;
     await savePlans(); renderAll(); toast("Plano excluído.");
   }
 };

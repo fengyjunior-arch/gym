@@ -608,3 +608,20 @@ html,body{overscroll-behavior-y:none}
 @keyframes twInR{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
 @keyframes twInL{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.tw-tile.in-r,.tw-tile.in-l{animation:none}}
+
+/* planos: cartão único com setas (mesmo padrão do Início) */
+.pl-one{margin-top:6px}
+.pl-one .pl-tile{cursor:default;background:var(--card);border:1px solid var(--line);color:var(--fg);box-shadow:none;min-height:150px;padding-bottom:30px}
+.pl-one .pl-tile small,.pl-one .pl-tile span{color:var(--muted);opacity:1}
+.pl-one .pl-tile .tw-musc{color:var(--accent)}
+.pl-one .pl-tile.ativo{background:linear-gradient(150deg,#ff8a4c,#ff6a2a);border-color:transparent;box-shadow:var(--glow);color:var(--accent-ink)}
+.pl-one .pl-tile.ativo small,.pl-one .pl-tile.ativo span,.pl-one .pl-tile.ativo .tw-musc{color:var(--accent-ink)}
+.pl-one .pl-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pl-one .pl-use{background:linear-gradient(150deg,#ff8a4c,#ff6a2a);color:var(--accent-ink);border-color:transparent;font-weight:700}
+.pl-one .pl-on{background:rgba(0,0,0,.18);color:var(--accent-ink);border-color:transparent;opacity:1;cursor:default;font-weight:700}
+.pl-one .pl-del{background:transparent;color:inherit;border-color:currentColor;opacity:.75}
+.pl-one .tw-arr{background:rgba(127,127,127,.22);color:var(--fg)}.pl-one .ativo ~ .tw-arr{background:rgba(0,0,0,.22);color:#fff}
+.pl-one .tw-dots i{background:rgba(127,127,127,.35)}.pl-one .tw-dots i.on{background:var(--accent)}
+.pl-one .ativo ~ .tw-dots i{background:rgba(0,0,0,.25)}.pl-one .ativo ~ .tw-dots i.on{background:var(--accent-ink,#1a1a1a)}
+.plans > .pl-one{display:block;padding:0;border:0;gap:0}
+.pl-one .pl-tile{box-sizing:border-box;max-width:100%}
