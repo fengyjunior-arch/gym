@@ -980,7 +980,8 @@ async function addPlan(plan, profile){
   try { await Promise.all([savePlans(), store.set("perfil", profile)]); publishLeague(); } catch {}
   renderAll(); tab("inicio");
 }
-$("#save-profile").onclick = async () => { state.profile = readProfile(); try { await store.set("perfil", state.profile); toast("Perfil salvo."); publishLeague(); } catch { toast("Não consegui salvar o perfil."); } };
+$("#f-sex").addEventListener("change", () => { state.profile = { ...normProfile(state.profile), sex: $("#f-sex").value }; renderCycle(); renderToday(); renderHome(); });
+$("#save-profile").onclick = async () => { state.profile = readProfile(); renderCycle(); renderToday(); renderHome(); try { await store.set("perfil", state.profile); toast("Perfil salvo."); publishLeague(); } catch { toast("Não consegui salvar o perfil."); } };
 $("#gen-basic").onclick = async () => { const p = readProfile(); await addPlan(basicPlan(p), p); toast("Plano criado e ativado."); };
 $("#gen").onclick = async () => {
   if (!sample) return;
@@ -1102,7 +1103,7 @@ function tone(freq, dur, vol = .2, delay = 0){
 }
 function mkEx(e){ const sg = suggest(e);
   return { nome:e.nome, series:e.series||"3", reps:e.reps||"10", descanso: CFG.descanso !== "plano" ? CFG.descanso + "s" : (e.descanso||"60s"), dica:e.dica||infoOf(e).dica||"", musculo:e.musculo||infoOf(e).musc, nivel:e.nivel||infoOf(e).nivel, ss:!!e.ss, sugKg: sg ? sg.kg : "",
-    sets: Array.from({length: Math.max(1, nSets(e.series||"3") - (CICLO.on && CICLO.reduzir !== false && cyclePhase()?.k === "mens" && nSets(e.series||"3") >= 3 ? 1 : 0))}, () => ({ reps:"", kg:"", done:false })) }; }
+    sets: Array.from({length: Math.max(1, nSets(e.series||"3") - (CICLO.reduzir !== false && cyclePhase()?.k === "mens" && nSets(e.series||"3") >= 3 ? 1 : 0))}, () => ({ reps:"", kg:"", done:false })) }; }
 function startWorkout(i){
   const P = activePlan(), d = P.dias[i]; let draft = null;
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); ptNames(draft); } catch {}
@@ -2256,8 +2257,10 @@ try { localStorage.removeItem("forja:focus"); } catch {} /* modo foco retirado a
 
 /* ---------- ciclo menstrual ---------- */
 let CICLO = { on:false, inicio:"", dur:28, mens:5, reduzir:true };
+/* ciclo menstrual só existe para perfil com sexo Feminino */
+const cycleAllowed = () => normProfile(state.profile).sex === "feminino";
 function cyclePhase(date = new Date()){
-  if (!CICLO.on || !CICLO.inicio) return null;
+  if (!cycleAllowed() || !CICLO.on || !CICLO.inicio) return null;
   const len = Math.min(45, Math.max(21, +CICLO.dur || 28)), mens = Math.min(10, Math.max(2, +CICLO.mens || 5));
   const d0 = new Date(CICLO.inicio + "T00:00"), t = new Date(date); t.setHours(0,0,0,0);
   const diff = Math.round((t - d0) / 864e5); if (diff < 0) return null;
@@ -2271,7 +2274,8 @@ function cyclePhase(date = new Date()){
 }
 function renderCycle(){
   if (!$("#cy-card")) return;
-  $("#cy-card").hidden = normProfile(state.profile).sex === "masculino" && !CICLO.on;
+  const ok = cycleAllowed(); $("#cy-card").hidden = !ok;
+  document.querySelectorAll('[data-go="ciclo"]').forEach(b => b.hidden = !ok);
   $("#cy-on").checked = !!CICLO.on; $("#cy-fields").hidden = !CICLO.on;
   if (document.activeElement?.closest?.("#cy-card") == null){ $("#cy-start").value = CICLO.inicio || ""; $("#cy-dur").value = CICLO.dur || 28; $("#cy-mens").value = CICLO.mens || 5; $("#cy-red").checked = CICLO.reduzir !== false; }
   const p = cyclePhase(); $("#cy-now").innerHTML = p ? `<b>Hoje: fase ${p.t}</b> (dia ${p.day} de ${p.len}). ${p.txt}` : CICLO.on ? "Informe a data do primeiro dia da última menstruação." : "";
