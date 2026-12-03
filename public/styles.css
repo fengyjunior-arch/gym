@@ -650,3 +650,8 @@ html,body{overscroll-behavior-y:none}
 #pl-rest-set{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--accent);background:rgba(255,122,58,.14);border-radius:8px;padding:5px 10px;margin-top:6px}
 #pl-rest-set svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;flex:none}
 #pl-rest-set .alt{opacity:.75;font-weight:600}
+
+/* linhas das séries 40% mais baixas (fora do modo foco) */
+#p-treino:not(.focus) .pl-row{padding-block:3px}
+#p-treino:not(.focus) .pl-row .n{width:28px;height:28px;font-size:13px}
+#p-treino:not(.focus) .pl-row input{box-sizing:border-box;padding:2px 4px;font-size:16px;min-height:0;height:31px}
