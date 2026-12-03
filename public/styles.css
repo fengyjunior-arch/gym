@@ -418,6 +418,14 @@ small.up{color:var(--ok)}small.down{color:var(--bad,#d9534f)}
 .auth label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .auth input{font-size:16px}
 .auth-msg{margin:0;font-size:14px}.auth-msg.bad{color:var(--bad)}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.auth-tabs button{border:0;border-radius:9px;padding:10px;font:inherit;font-weight:700;background:transparent;color:var(--muted);cursor:pointer}
+.auth-tabs button.on{background:var(--surface);color:inherit;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.auth-pass{position:relative;display:block}.auth-pass input{width:100%;box-sizing:border-box;padding-right:46px}
+.auth-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:18px;padding:8px;cursor:pointer;opacity:.7}
+.auth-links{display:flex;flex-direction:column;gap:2px}
+.auth-link{border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;padding:8px;cursor:pointer;text-decoration:underline}
+[data-show][hidden]{display:none!important}
 
 /* Desafios com fichas */
 .dz-bal{background:var(--accent);color:var(--accent-ink);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:14px;margin-bottom:6px}

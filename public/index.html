@@ -16,19 +16,30 @@
 <link href="icons/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&amp;family=Manrope:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=inicio002" rel="stylesheet"/>
+<link href="styles.css?v=senha001" rel="stylesheet"/>
 </head>
 <body>
 <div class="auth" hidden="" id="auth">
 <div class="auth-card">
 <svg aria-hidden="true" class="auth-logo" viewbox="0 0 64 64"><defs><lineargradient id="authg" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#ff4d2e"></stop><stop offset="1" stop-color="#ffa62b"></stop></lineargradient></defs><path d="M32 6 54.5 19v26L32 58 9.5 45V19z" fill="none" stroke="url(#authg)" stroke-linejoin="round" stroke-width="5"></path><path d="M22 40 32 24l10 16z" fill="none" stroke="url(#authg)" stroke-linejoin="round" stroke-width="3.5"></path><circle cx="32" cy="24" fill="url(#authg)" r="4.5"></circle><circle cx="22" cy="40" fill="url(#authg)" r="4.5"></circle><circle cx="42" cy="40" fill="url(#authg)" r="4.5"></circle></svg>
 <h1>ironmind</h1>
-<p class="note">Entre com seu e-mail. Mandamos um link de acesso, sem senha.</p>
+<div class="auth-tabs" id="auth-tabs" role="tablist">
+<button aria-selected="true" class="on" data-mode="entrar" role="tab" type="button">Entrar</button>
+<button aria-selected="false" data-mode="criar" role="tab" type="button">Criar conta</button>
+</div>
+<p class="note" id="auth-note">Entre com seu e-mail e sua senha.</p>
 <form id="auth-form">
-<label>Seu nome<input autocomplete="name" id="auth-name" maxlength="40" placeholder="Como aparece na Liga"/></label>
-<label>E-mail<input autocomplete="email" id="auth-email" placeholder="voce@email.com" required="" type="email"/></label>
-<button class="btn primary" id="auth-send">Receber link de acesso</button>
+<label data-show="criar">Seu nome<input autocomplete="name" id="auth-name" maxlength="40" placeholder="Como aparece na Liga"/></label>
+<label data-show="entrar criar esqueci link">E-mail<input autocomplete="email" id="auth-email" placeholder="voce@email.com" required="" type="email"/></label>
+<label data-show="entrar criar nova">Senha<span class="auth-pass"><input autocomplete="current-password" id="auth-pass" minlength="6" placeholder="Mínimo de 6 caracteres" type="password"/><button aria-label="Mostrar senha" class="auth-eye" id="auth-eye" type="button">👁</button></span></label>
+<label data-show="criar nova">Repita a senha<input autocomplete="new-password" id="auth-pass2" minlength="6" placeholder="Digite a mesma senha" type="password"/></label>
+<button class="btn primary" id="auth-send">Entrar</button>
 </form>
+<div class="auth-links">
+<button class="auth-link" data-show="entrar" data-go="esqueci" type="button">Esqueci minha senha</button>
+<button class="auth-link" data-show="entrar" data-go="link" type="button">Entrar sem senha (link pelo e-mail)</button>
+<button class="auth-link" data-show="esqueci link nova" data-go="entrar" type="button">← Voltar para entrar com senha</button>
+</div>
 <p aria-live="polite" class="auth-msg" id="auth-msg"></p>
 </div>
 </div>
@@ -512,7 +523,7 @@
 <div class="toast" hidden="" id="toast"></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=inicio002"></script>
-<script src="shim.js?v=inicio002"></script>
+<script src="config.js?v=senha001"></script>
+<script src="shim.js?v=senha001"></script>
 </body>
 </html>

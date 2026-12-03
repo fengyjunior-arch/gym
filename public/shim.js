@@ -181,28 +181,82 @@
     s.onload = () => { const d = document.createElement("script"); d.src = "desafios.js?v=" + VER; document.body.appendChild(d); };
     document.body.appendChild(s);
   }
+  /* login com e-mail e senha (+ criar conta, esqueci a senha, link sem senha) */
+  const RESET = new URLSearchParams(location.search).has("reset");
+  let modo = RESET ? "nova" : "entrar";
+  const TXT = {
+    entrar: ["Entre com seu e-mail e sua senha.", "Entrar"],
+    criar: ["Crie sua conta: é rápido e grátis.", "Criar conta"],
+    esqueci: ["Digite seu e-mail. Mandamos um link para você criar uma senha nova.", "Enviar link para nova senha"],
+    link: ["Digite seu e-mail. Mandamos um link de acesso, sem senha.", "Receber link de acesso"],
+    nova: ["Crie sua nova senha.", "Salvar nova senha"]
+  };
+  function setModo(m) {
+    modo = m; say("");
+    document.querySelectorAll("#auth [data-show]").forEach(el => el.hidden = !el.dataset.show.split(" ").includes(m));
+    document.querySelectorAll("#auth-tabs button").forEach(b => { const on = b.dataset.mode === m; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    $("#auth-tabs").hidden = m === "nova";
+    $("#auth-note").textContent = TXT[m][0]; $("#auth-send").textContent = TXT[m][1];
+    $("#auth-email").required = m !== "nova";
+    $("#auth-pass").autocomplete = m === "entrar" ? "current-password" : "new-password";
+  }
+  document.querySelectorAll("#auth-tabs button").forEach(b => b.onclick = () => setModo(b.dataset.mode));
+  document.querySelectorAll("#auth [data-go]").forEach(b => b.onclick = () => setModo(b.dataset.go));
+  $("#auth-eye").onclick = () => { const i = $("#auth-pass"), show = i.type === "password"; i.type = $("#auth-pass2").type = show ? "text" : "password"; };
+  setModo(modo);
+  const EMSG = [
+    [/invalid login credentials/i, "E-mail ou senha errados. Se você entrava antes só pelo link do e-mail, toque em \"Esqueci minha senha\" para criar uma senha."],
+    [/email not confirmed/i, "Seu e-mail ainda não foi confirmado. Abra o e-mail que enviamos e toque no link de confirmação."],
+    [/already registered|already been registered|already exists/i, "Já existe uma conta com esse e-mail. Toque em \"Entrar\" (ou em \"Esqueci minha senha\")."],
+    [/password should be at least|weak password|at least 6/i, "A senha precisa ter pelo menos 6 caracteres."],
+    [/rate limit|too many|security purposes/i, "Muitas tentativas seguidas. Espere alguns minutos e tente de novo."],
+    [/signups not allowed|signup.*disabled/i, "Criar conta está desligado no servidor."],
+    [/session missing|session.*expired|otp_expired|expired/i, "O link expirou. Toque em \"Voltar\" e depois em \"Esqueci minha senha\" para receber outro."],
+    [/same.*password|different from the old/i, "A senha nova precisa ser diferente da antiga."]
+  ];
+  function erro(e) {
+    const m = (e && e.message) || String(e || "");
+    if (/fetch|network|Load failed/i.test(m)) return navigator.onLine === false ? "Você está sem internet. Ligue o Wi-Fi ou os dados móveis e tente de novo." : "Não consegui falar com o servidor do Ironmind. Ele pode estar pausado ou fora do ar: tente de novo em alguns minutos. (" + m + ")";
+    const t = EMSG.find(([r]) => r.test(m)); return t ? t[1] : "Não deu certo: " + m;
+  }
+  const volta = location.origin + location.pathname;
   $("#auth-form").onsubmit = async e => {
     e.preventDefault();
     const email = $("#auth-email").value.trim(), nome = $("#auth-name").value.trim();
-    if (!email) return;
+    const senha = $("#auth-pass").value, senha2 = $("#auth-pass2").value;
+    if (modo !== "nova" && !email) return say("Digite seu e-mail.", true);
+    if (["entrar", "criar", "nova"].includes(modo) && senha.length < 6) return say("A senha precisa ter pelo menos 6 caracteres.", true);
+    if ((modo === "criar" || modo === "nova") && senha !== senha2) return say("As duas senhas estão diferentes. Digite a mesma senha nos dois campos.", true);
+    if (modo === "criar" && !nome) return say("Digite seu nome.", true);
     try { if (nome) localStorage.setItem("im:nome", nome); } catch {}
-    $("#auth-send").disabled = true; say("Enviando…");
-    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, data: nome ? { name: nome } : undefined } });
-    $("#auth-send").disabled = false;
-    if (error) {
-      const semRede = /fetch|network|Load failed/i.test(error.message || "");
-      if (semRede && !navigator.onLine) say("Você está sem internet. Ligue o Wi-Fi ou os dados móveis e tente de novo.", true);
-      else if (semRede) say("Não consegui falar com o servidor do Ironmind. Ele pode estar pausado ou fora do ar: tente de novo em alguns minutos. (" + error.message + ")", true);
-      else say("Não consegui enviar: " + error.message, true);
-    }
-    else say("Pronto! Abra o e-mail que enviamos para " + email + " e toque no link para entrar.");
+    const btn = $("#auth-send"); btn.disabled = true; say("Aguarde…");
+    try {
+      let r;
+      if (modo === "entrar") r = await sb.auth.signInWithPassword({ email, password: senha });
+      else if (modo === "criar") r = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: volta, data: { name: nome } } });
+      else if (modo === "esqueci") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: volta + "?reset=1" });
+      else if (modo === "link") r = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: volta } });
+      else r = await sb.auth.updateUser({ password: senha });
+      if (r.error) throw r.error;
+      if (modo === "criar") { if (r.data && r.data.session) say("Conta criada! Entrando…"); else say("Conta criada! Abra o e-mail que enviamos para " + email + " e toque no link para confirmar. Depois é só entrar com e-mail e senha."); }
+      else if (modo === "esqueci") say("Pronto! Abra o e-mail que enviamos para " + email + " e toque no link para criar sua senha nova.");
+      else if (modo === "link") say("Pronto! Abra o e-mail que enviamos para " + email + " e toque no link para entrar.");
+      else if (modo === "nova") { say("Senha nova salva! Entrando…"); history.replaceState(null, "", location.pathname); const { data } = await sb.auth.getSession(); if (data.session?.user) startApp(data.session.user); }
+      else say("Entrando…");
+    } catch (err) { say(erro(err), true); }
+    btn.disabled = false;
   };
   window.ironmindSignOut = async () => { try { await sb.auth.signOut(); } catch {} try { Object.keys(localStorage).filter(k => k.startsWith(CK) || k.startsWith("forja:")).forEach(k => localStorage.removeItem(k)); } catch {} location.reload(); };
 
-  sb.auth.onAuthStateChange((_ev, session) => { if (session?.user) startApp(session.user); });
+  // vindo do link "Esqueci minha senha": mostra a tela de senha nova antes de abrir o app
+  const precisaSenha = ev => ev === "PASSWORD_RECOVERY" || modo === "nova";
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (precisaSenha(ev)) { if (modo !== "nova") setModo("nova"); auth.hidden = false; return; }
+    if (session?.user) startApp(session.user);
+  });
   sb.auth.getSession().then(({ data }) => {
-    if (data.session?.user) startApp(data.session.user);
-    else { auth.hidden = false; $("#auth-email").focus(); }
+    if (data.session?.user && modo !== "nova") startApp(data.session.user);
+    else { auth.hidden = false; (modo === "nova" ? $("#auth-pass") : $("#auth-email")).focus(); }
   });
 
   /* ---------- instalação e offline ---------- */
