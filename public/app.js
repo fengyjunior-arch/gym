@@ -1108,7 +1108,7 @@ function startWorkout(i){
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); ptNames(draft); } catch {}
   if (draft && draft.planoId === P.id && draft.diaIdx === i && Date.now() - draft.start < 6*36e5){ wk = draft; toast("Continuando o treino de onde você parou."); }
   else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), wait:true, cur:0, list:d.exercicios.map(mkEx), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" }; saveDraft(); }
-  state.workoutDay = i; rest = null; voiceCur = -1; keepAwake(true); applyFocus();
+  state.workoutDay = i; rest = null; voiceCur = -1; keepAwake(true);
   tab("treino"); renderPlayer(); clearInterval(wkTimer); wkTimer = setInterval(tickPlayer, 200); startPlayerAnim();
 }
 /* o treino só começa a contar quando a pessoa toca em "Iniciar treino" na tela do treino */
@@ -1165,7 +1165,6 @@ function tickPlayer(){
 /* cronômetro de descanso cobre só o quadrado da imagem do exercício (laterais livres) */
 function placeRest(){
   const r = $("#pl-rest"), st = $(".pl-stage"), fig = $("#pl-fig"); if (!r || r.hidden || !st || !fig) return;
-  if ($("#p-treino").classList.contains("focus")){ r.style.cssText = ""; return; }
   const sb = st.getBoundingClientRect(), fb = fig.getBoundingClientRect(), g = fig.querySelector("img,svg")?.getBoundingClientRect();
   const sz = g && g.width ? Math.min(g.width, g.height) : Math.min(fb.width, fb.height);
   const cx = (g && g.width ? g.left + g.width / 2 : fb.left + fb.width / 2) - sb.left, cy = (g && g.width ? g.top + g.height / 2 : fb.top + fb.height / 2) - sb.top;
@@ -1221,7 +1220,7 @@ function renderPlayer(){
 /* nome do exercício sempre em uma linha: diminui a letra até caber (mínimo 16 px), depois corta com "…" */
 function fitName(){
   const el = $("#pl-name"); if (!el || !el.clientWidth) return;
-  const max = $("#p-treino").classList.contains("focus") ? Math.min(52, Math.max(34, innerWidth * .1)) : 28;
+  const max = 28;
   let f = max; el.style.fontSize = f + "px";
   while (f > 16 && el.scrollWidth > el.clientWidth + 1){ f -= 1; el.style.fontSize = f + "px"; }
 }
@@ -2253,11 +2252,7 @@ $("#today").onclick = e => { if (Date.now() - twSwiped < 400) return;
   else if (k === "xp") goCard("#xp-box");
   else if (k === "health") goCard("#hl-card"); };
 
-/* ---------- modo foco ---------- */
-let FOCUS_MEM = false;
-const focusOn = () => { try { const v = localStorage.getItem("forja:focus"); return v === null ? FOCUS_MEM : v === "1"; } catch { return FOCUS_MEM; } };
-function applyFocus(){ const on = focusOn(); $("#p-treino").classList.toggle("focus", on); $("#pl-focus").setAttribute("aria-pressed", on); fitName(); placeRest(); }
-$("#pl-focus").onclick = () => { const on = !focusOn(); FOCUS_MEM = on; try { localStorage.setItem("forja:focus", on ? "1" : "0"); } catch {} applyFocus(); toast(on ? "Modo foco ligado" : "Modo foco desligado"); };
+try { localStorage.removeItem("forja:focus"); } catch {} /* modo foco retirado a pedido do Júnior */
 
 /* ---------- ciclo menstrual ---------- */
 let CICLO = { on:false, inicio:"", dur:28, mens:5, reduzir:true };
