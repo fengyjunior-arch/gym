@@ -408,12 +408,11 @@ function openHow(name){
   const info = infoOf(ex), key = patternOf(ex), steps = HOW[key] || HOW.squat, tip = ex.dica || info.dica;
   $("#how-title").textContent = ex.nome || name;
   $("#how-meta").innerHTML = `${lvlBars(+ex.nivel || info.nivel)} <span class="note">${MUSC[info.musc] || EXTRA[info.musc] || ""}${(info.sec||[]).length ? " · também " + info.sec.map(m => MUSC[m]).join(", ") : ""}</span>`;
-  $("#how-map").innerHTML = MUSC[info.musc] ? bodySVG(VIEW[info.musc], Object.assign({[info.musc]:"var(--accent)"}, ...(info.sec||[]).filter(m => VIEW[m] === VIEW[info.musc]).map(m => ({[m]:"var(--accent-soft)"}))), "Músculos trabalhados") : "";
-  if (ex.foto) $("#how-map").innerHTML = `<img src="${ex.foto}" alt="Foto de ${esc(ex.nome)}" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px">` + $("#how-map").innerHTML;
+  $("#how-map").innerHTML = ex.foto ? `<img src="${ex.foto}" alt="Foto de ${esc(ex.nome)}" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px">` : "";
   const lp = LIBMAP.get(String(ex.nome||name).toLowerCase()), photo = -1, own = lp && lp.passos, gif = gifOf(lp), gsteps = gif && !own ? GIF_STEPS[catsOf(lp)[0]] || GIF_STEPS.forca : null;
   $("#how-steps").innerHTML = (ex.custom ? [ex.dica || "Exercício criado por você."] : own ? lp.passos : gsteps || steps.slice(0,3)).map(s => `<li>${esc(s)}</li>`).join("");
   $("#how-err").textContent = own ? "" : gsteps ? "Se sentir dor (e não só esforço), pare e diminua a carga ou a amplitude." : steps[3] || ""; $("#how-err").parentElement.hidden = !$("#how-err").textContent;
-  $(".how-stage").classList.toggle("photo", photo >= 0);
+  $(".how-stage").classList.toggle("photo", !ex.foto);
   $("#how-tip").hidden = !tip || !!(own && lp.passos.includes(tip)); $("#how-tip").innerHTML = `<b>Dica</b>${esc(tip||"")}`;
   $("#how").hidden = false; document.body.style.overflow = "hidden";
   cancelAnimationFrame(howRAF); $("#how-phase").hidden = !!gif; $(".how-stage").classList.toggle("gif", !!gif);
@@ -523,7 +522,7 @@ function exRow(ex, pct, opts = {}){
   const rec = MUSC[info.musc] ? `<span class="mn">${MUSC[info.musc]}</span>${pct ? `<span class="pct" style="color:${recColor(pct[info.musc])}">${pct[info.musc]}%</span>` : ""}` : `<span class="mn">${esc(EXTRA[info.musc]||"")}</span>`;
   const tools = opts.edit ? `<button class="mini" data-act="swap" data-k="${key}" aria-expanded="false">Trocar</button><button class="mini" data-act="up" data-k="${key}">Subir</button><button class="mini" data-act="del" data-k="${key}">Remover</button>`
     : opts.lib ? (opts.added ? `<span class="mini added" aria-label="Já está no treino escolhido">✓ Adicionado</span><button class="mini rem" data-act="rem" data-k="${key}" aria-label="Remover ${esc(ex.nome)} do treino">Remover</button>` : `<button class="mini" data-act="add" data-k="${key}">+ Adicionar</button>`) : "";
-  return `<div class="exrow">${thumb(info, ex)}<div class="mid"><div class="meta">${lvlBars(+ex.nivel || info.nivel)}${opts.lib ? "" : `<button class="mini" data-act="how" data-n="${esc(ex.nome)}">Como fazer</button>`}${tip ? `<button class="mini" data-act="tip" aria-expanded="false">Dica</button>` : ""}${tools}</div>
+  return `<div class="exrow">${thumb(info, ex)}<div class="mid"><div class="meta">${lvlBars(+ex.nivel || info.nivel)}${opts.lib || opts.home ? "" : `<button class="mini" data-act="how" data-n="${esc(ex.nome)}">Como fazer</button>`}${tip ? `<button class="mini" data-act="tip" aria-expanded="false">Dica</button>` : ""}${tools}</div>
     <b>${esc(ex.nome)}</b>${FOCO[ex.nome] ? `<span class="foco">Foco: ${FOCO[ex.nome]}</span>` : ""}<span class="rx">${rx}</span>${tip ? `<div class="tipbox" hidden>${esc(tip)}</div>` : ""}</div><div class="rec">${rec}</div></div>`;
 }
 function toggleTip(btn){ const box = btn.closest(".mid").querySelector(".tipbox"); if (!box) return; box.hidden = !box.hidden; btn.setAttribute("aria-expanded", !box.hidden); }
@@ -557,7 +556,7 @@ function renderHome(){
   $("#h-focus").textContent = ms.length ? "Músculos: " + ms.join(" · ") : (d.foco || "");
   $("#h-warm").hidden = !d.aquecimento; $("#h-warm").innerHTML = `<b>Aquecimento</b>${esc(d.aquecimento)}`;
   $("#h-fin").hidden = !d.finalizacao; $("#h-fin").innerHTML = `<b>Finalização</b>${esc(d.finalizacao)}`;
-  $("#h-list").innerHTML = d.exercicios.map(e => exRow(e, pct)).join("") || `<p class="note">Nenhum exercício neste dia. Adicione em Rotinas.</p>`;
+  $("#h-list").innerHTML = d.exercicios.map(e => exRow(e, pct, { home:true })).join("") || `<p class="note">Nenhum exercício neste dia. Adicione em Rotinas.</p>`;
 }
 /* foco do treino: junta o foco dos exercícios, agrupado por músculo */
 function dayFoco(d){
