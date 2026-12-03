@@ -1162,11 +1162,21 @@ function tickPlayer(){
     try { if (CFG.vibrar) navigator.vibrate?.([200,100,200]); } catch {}
     const go = $("#pl-go"); go.hidden = false; clearTimeout(go._h); go._h = setTimeout(() => go.hidden = true, 1400); }
 }
+/* cronômetro de descanso cobre só o quadrado da imagem do exercício (laterais livres) */
+function placeRest(){
+  const r = $("#pl-rest"), st = $(".pl-stage"), fig = $("#pl-fig"); if (!r || r.hidden || !st || !fig) return;
+  if ($("#p-treino").classList.contains("focus")){ r.style.cssText = ""; return; }
+  const sb = st.getBoundingClientRect(), fb = fig.getBoundingClientRect(), g = fig.querySelector("img,svg")?.getBoundingClientRect();
+  const sz = g && g.width ? Math.min(g.width, g.height) : Math.min(fb.width, fb.height);
+  const cx = (g && g.width ? g.left + g.width / 2 : fb.left + fb.width / 2) - sb.left, cy = (g && g.width ? g.top + g.height / 2 : fb.top + fb.height / 2) - sb.top;
+  Object.assign(r.style, { left: (cx - sz / 2) + "px", top: (cy - sz / 2) + "px", width: sz + "px", height: sz + "px", right: "auto", bottom: "auto" });
+}
+addEventListener("resize", placeRest);
 function startRest(sec){
   const ex = curEx(), nextSet = ex?.sets.findIndex(s => !s.done);
   rest = { end: Date.now() + sec*1000, total: sec, beeped:{} };
   $("#pl-next").textContent = nextSet >= 0 ? `Próximo: série ${nextSet+1} de ${ex.nome}` : (() => { const n = wk.list.find(e => e.sets.some(s => !s.done)); return n ? `Próximo: ${n.nome}` : ""; })();
-  $("#pl-rest").hidden = false; $("#pl-go").hidden = true; tickPlayer();
+  $("#pl-rest").hidden = false; placeRest(); $("#pl-go").hidden = true; tickPlayer();
   say(`Descanse ${secSay(sec)}. ${$("#pl-next").textContent.replace("Próximo:", "Depois,").replace(/\d+/g, m => ptInt(+m))}`, true);
 }
 function renderPlayer(){
@@ -2246,7 +2256,7 @@ $("#today").onclick = e => { if (Date.now() - twSwiped < 400) return;
 /* ---------- modo foco ---------- */
 let FOCUS_MEM = false;
 const focusOn = () => { try { const v = localStorage.getItem("forja:focus"); return v === null ? FOCUS_MEM : v === "1"; } catch { return FOCUS_MEM; } };
-function applyFocus(){ const on = focusOn(); $("#p-treino").classList.toggle("focus", on); $("#pl-focus").setAttribute("aria-pressed", on);  fitName(); }
+function applyFocus(){ const on = focusOn(); $("#p-treino").classList.toggle("focus", on); $("#pl-focus").setAttribute("aria-pressed", on); fitName(); placeRest(); }
 $("#pl-focus").onclick = () => { const on = !focusOn(); FOCUS_MEM = on; try { localStorage.setItem("forja:focus", on ? "1" : "0"); } catch {} applyFocus(); toast(on ? "Modo foco ligado" : "Modo foco desligado"); };
 
 /* ---------- ciclo menstrual ---------- */

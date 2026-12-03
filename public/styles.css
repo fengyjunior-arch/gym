@@ -668,3 +668,7 @@ html,body{overscroll-behavior-y:none}
 /* + série, − série e Aparelho ocupado na mesma linha */
 #pl-setbtns{flex-wrap:nowrap;gap:6px;padding-inline:12px!important}
 #pl-setbtns .btn{flex:0 1 auto;min-width:0;font-size:14px;padding:8px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* descanso só em cima da imagem central */
+#p-treino:not(.focus) .pl-rest{box-sizing:border-box;inset:auto;border-radius:14px;padding:8px;gap:4px;overflow:hidden}
+#p-treino:not(.focus) .pl-rest .pl-clock{font-size:clamp(44px,15vw,72px)}
