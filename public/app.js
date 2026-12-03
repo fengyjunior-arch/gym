@@ -1107,10 +1107,15 @@ function startWorkout(i){
   const P = activePlan(), d = P.dias[i]; let draft = null;
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); ptNames(draft); } catch {}
   if (draft && draft.planoId === P.id && draft.diaIdx === i && Date.now() - draft.start < 6*36e5){ wk = draft; toast("Continuando o treino de onde você parou."); }
-  else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), cur:0, list:d.exercicios.map(mkEx), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" }; saveDraft();
-    const w = wk; window.ironmindFichas?.iniciar().then(id => { if (wk === w && !w.fk){ w.fk = id; saveDraft(); } }).catch(() => {}); }
+  else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), wait:true, cur:0, list:d.exercicios.map(mkEx), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" }; saveDraft(); }
   state.workoutDay = i; rest = null; voiceCur = -1; keepAwake(true); applyFocus();
   tab("treino"); renderPlayer(); clearInterval(wkTimer); wkTimer = setInterval(tickPlayer, 200); startPlayerAnim();
+}
+/* o treino só começa a contar quando a pessoa toca em "Iniciar treino" na tela do treino */
+function beginWorkout(){
+  if (!wk || !wk.wait) return; wk.wait = false; wk.start = Date.now(); saveDraft();
+  const w = wk; window.ironmindFichas?.iniciar().then(id => { if (wk === w && !w.fk){ w.fk = id; saveDraft(); } }).catch(() => {});
+  tickPlayer(); toast("Treino iniciado. Bom treino!");
 }
 function stopPlayer(){ cadStop(); clearInterval(wkTimer); cancelAnimationFrame(plRAF); rest = null; try { speechSynthesis.cancel(); } catch {} keepAwake(false); }
 function curEx(){ return wk?.list[wk.cur]; }
@@ -1130,7 +1135,7 @@ function startPlayerAnim(){
 const fmtClock = s => `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
 function tickPlayer(){
   if (!wk) return;
-  $("#pl-time").textContent = fmtClock(Math.floor((Date.now() - wk.start)/1000));
+  $("#pl-time").textContent = wk.wait ? "00:00" : fmtClock(Math.floor((Date.now() - wk.start)/1000));
   if (!rest) return;
   const left = Math.max(0, Math.ceil((rest.end - Date.now())/1000));
   $("#pl-clock").textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
@@ -1178,7 +1183,8 @@ function renderPlayer(){
         const sug = ex.sugKg && p && String(ex.sugKg) !== String(p.kg) ? `Hoje: sugestão ${esc(String(ex.sugKg).replace(".", ","))} kg` : "Tente igualar ou passar uma repetição.";
         box.innerHTML = `<small>Série ${n} · última vez (${d})${le.sets?.[firstOpen] ? "" : " · última série"}</small><b>${p ? `${esc(p.reps)} reps × ${esc(String(p.kg || "0").replace(".", ","))} kg` : "—"}</b><span>${sug}</span>`; } } }
   const pending = wk.list.some((e,j) => j !== wk.cur && e.sets.some(s => !s.done));
-  $("#pl-main").textContent = firstOpen >= 0 ? `Registrar série ${firstOpen+1} de ${ex.sets.length}` : pending ? "Próximo exercício" : "Concluir treino";
+  $("#pl-main").classList.toggle("go", !!wk.wait);
+  $("#pl-main").textContent = wk.wait ? "Iniciar treino" : firstOpen >= 0 ? `Registrar série ${firstOpen+1} de ${ex.sets.length}` : pending ? "Próximo exercício" : "Concluir treino";
   $("#pl-delset").disabled = ex.sets.length <= 1 || ex.sets.at(-1).done;
   if (document.activeElement !== $("#pl-ex-note")) $("#pl-ex-note").value = ex.nota || "";
   const lastNote = (() => { for (let k = state.sessions.length-1; k >= 0; k--){ const e = state.sessions[k].exercicios.find(x => x.nome === ex.nome && x.nota); if (e) return [state.sessions[k].date, e.nota]; } return null; })();
@@ -1188,6 +1194,7 @@ function renderPlayer(){
 function mainAction(){
   unlockAudio();
   const ex = curEx(); if (!ex){ openSheet("pl-edit"); return; }
+  if (wk.wait){ beginWorkout(); renderPlayer(); return; }
   const i = ex.sets.findIndex(s => !s.done);
   if (i >= 0){ registerSet(i); return; }
   const next = wk.list.findIndex((e,j) => j > wk.cur && e.sets.some(s => !s.done));
@@ -1197,7 +1204,7 @@ function mainAction(){
 }
 function ssGroup(i){ const L = wk.list; let a = i, b = i; while (a > 0 && L[a-1].ss) a--; while (b < L.length-1 && L[b].ss) b++; return [a, b]; }
 function registerSet(i){
-  unlockAudio(); cadStop();
+  unlockAudio(); cadStop(); if (wk?.wait) beginWorkout();
   const ex = curEx(); if (!ex || !ex.sets[i] || ex.sets[i].done) return;
   {
     const s = ex.sets[i], rI = $(`#pl-rows input[data-s="${i}"][data-f="reps"]`), kI = $(`#pl-rows input[data-s="${i}"][data-f="kg"]`);
@@ -2166,7 +2173,7 @@ function renderToday(){
   const trainedToday = state.sessions.some(s => ymd(new Date(s.date)) === ymd());
   const n = P.dias.length, musc = dayMuscNames(d), anim = state.twAnim || ""; state.twAnim = "";
   box.innerHTML = `<div class="tw-one${n > 1 ? " multi" : ""}" role="group" aria-label="Treinos do plano. Deslize para os lados para trocar">
-      <button class="tw-tile on${anim}" data-tw="start" aria-current="true"><small>${sel !== nx ? "Treino escolhido" : trainedToday ? "Treino de hoje feito ✓" : "Próximo treino"}${n > 1 ? ` · ${sel + 1} de ${n}` : ""}</small><b>${esc(d.nome || "Treino")}</b>${musc.length ? `<em class="tw-musc">${esc(musc.join(" · "))}</em>` : ""}<span>${trainedToday && sel === nx ? "Toque para treinar de novo" : `${d.exercicios?.length || 0} exercícios · toque para iniciar`}</span></button>
+      <button class="tw-tile on${anim}" data-tw="start" aria-current="true"><small>${sel !== nx ? "Treino escolhido" : trainedToday ? "Treino de hoje feito ✓" : "Próximo treino"}${n > 1 ? ` · ${sel + 1} de ${n}` : ""}</small><b>${esc(d.nome || "Treino")}</b>${musc.length ? `<em class="tw-musc">${esc(musc.join(" · "))}</em>` : ""}<span>${trainedToday && sel === nx ? "Toque para treinar de novo" : `${d.exercicios?.length || 0} exercícios · toque para abrir`}</span></button>
       ${n > 1 ? `<button class="tw-arr prev" data-tstep="-1" aria-label="Treino anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="tw-arr next" data-tstep="1" aria-label="Próximo treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="tw-dots" aria-hidden="true">${P.dias.map((_, i) => `<i class="${i === sel ? "on" : ""}${i === nx ? " nx" : ""}"></i>`).join("")}</div>` : ""}</div>
     ${(() => { try { const X = xpState(); return `<button class="tw tw-lv" data-tw="xp" aria-label="Nível ${X.L}"><span class="lv-hex">${X.L}</span><span class="lv-m"><span class="lv-t"><b>${esc(X.title)}</b><em>${X.cur.toLocaleString("pt-BR")} / ${X.need.toLocaleString("pt-BR")} XP</em></span><i class="lv-bar"><i style="width:${Math.max(3, X.cur / X.need * 100).toFixed(0)}%"></i></i></span></button>`; } catch { return ""; } })()}
