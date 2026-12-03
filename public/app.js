@@ -1866,16 +1866,27 @@ async function renderCompare(){
 $("#cmp-who").onchange = e => { cmpWho = e.target.value; renderCompare(); };
 
 /* ---------- academia lotada ---------- */
+/* porção do músculo de um exercício; se o nome não está na lista, usa a das variações (ex.: "Elevação lateral" -> "Elevação lateral na polia") */
+function focoOf(nome){
+  const n = String(nome || ""); if (FOCO[n]) return FOCO[n];
+  const l = LIBMAP.get(n.toLowerCase()); if (l && FOCO[l.nome]) return FOCO[l.nome];
+  const pre = n.toLowerCase() + " ", cnt = {};
+  for (const k in FOCO) if (k.toLowerCase().startsWith(pre)) cnt[FOCO[k]] = (cnt[FOCO[k]] || 0) + 1;
+  const best = Object.entries(cnt).sort((a,b) => b[1] - a[1])[0]; return best ? best[0] : "";
+}
 function busyAlts(ex){
   const pf = normProfile(state.profile), info = infoOf(ex), have = new Set(wk.list.map(e => e.nome));
-  return libVis().filter(e => e.musc === info.musc && e.nome !== ex.nome && !have.has(e.nome) && hasEquip(e.equip, pf.equip))
-    .sort((a,b) => ((a.equip === info.equip) - (b.equip === info.equip)) || Math.abs(a.nivel - info.nivel) - Math.abs(b.nivel - info.nivel)).slice(0, 8);
+  const foco = focoOf(ex.nome);
+  /* com foco conhecido: só exercícios da MESMA porção do músculo (pedido do Júnior); sem foco: mesmo músculo */
+  return libVis().filter(e => (foco ? FOCO[e.nome] === foco : e.musc === info.musc) && e.nome !== ex.nome && !have.has(e.nome) && hasEquip(e.equip, pf.equip))
+    .sort((a,b) => ((a.equip === info.equip) - (b.equip === info.equip)) || (!!gifOf(b) - !!gifOf(a)) || Math.abs(a.nivel - info.nivel) - Math.abs(b.nivel - info.nivel)).slice(0, 8);
 }
-const altRow = (e, why) => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figOr(e)}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${why ? esc(why) : esc(EQUIP[e.equip] || "Peso do corpo")}</span></div><button class="btn sm" data-swap="${esc(e.nome)}">Trocar</button></div>`;
+const altRow = (e, why) => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figOr(e)}</div><div class="mid"><b>${esc(e.nome)}</b>${FOCO[e.nome] ? `<span class="foco">Foco: ${esc(FOCO[e.nome])}</span>` : ""}<span class="rx">${why ? esc(why) : esc(EQUIP[e.equip] || "Peso do corpo")}</span></div><button class="btn sm" data-swap="${esc(e.nome)}">Trocar</button></div>`;
 function openBusy(){
   const ex = curEx(); if (!ex) return;
-  $("#pl-busy-sub").textContent = `Troque ${ex.nome} por outro exercício do mesmo músculo só no treino de hoje. Séries já feitas ficam registradas.`;
-  const alts = busyAlts(ex); $("#pl-busy-list").innerHTML = alts.map(e => altRow(e)).join("") || `<p class="note">Não achei alternativas com o seu equipamento.</p>`;
+  const foco = focoOf(ex.nome);
+  $("#pl-busy-sub").textContent = `Troque ${ex.nome} por outro exercício ${foco ? `da mesma porção do músculo (${foco})` : "do mesmo músculo"} só no treino de hoje. Séries já feitas ficam registradas.`;
+  const alts = busyAlts(ex); $("#pl-busy-list").innerHTML = alts.map(e => altRow(e)).join("") || `<p class="note">Não achei alternativas ${foco ? "da mesma porção do músculo " : ""}com o seu equipamento.</p>`;
   $("#pl-busy-ai-out").innerHTML = ""; $("#pl-busy-ai").hidden = !sample; openSheet("pl-busy");
 }
 function swapEx(name){
