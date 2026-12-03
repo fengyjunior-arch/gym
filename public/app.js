@@ -1181,7 +1181,7 @@ function renderPlayer(){
   const info = infoOf(ex), prev = lastFor(ex.nome), firstOpen = ex.sets.findIndex(s => !s.done);
   $("#pl-lvl").innerHTML = `${lvlBars(+ex.nivel || info.nivel)} <span class="note">${MUSC[info.musc] || EXTRA[info.musc] || ""} · exercício ${wk.cur+1} de ${wk.list.length}</span>${(() => { const [a,b] = ssGroup(wk.cur); return b > a ? ` <span class="tag ss-tag">Superset ${wk.cur-a+1}/${b-a+1}</span>` : ""; })()}`;
   $("#pl-name").textContent = ex.nome; $("#pl-name").title = ex.nome; fitName();
-  $("#pl-rest-set").textContent = `${restSecs(ex.descanso)} s de descanso · alterar`;
+  $("#pl-rest-set").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>${restSecs(ex.descanso)} s de descanso · <span class="alt">alterar</span>`;
   const showWarm = wk.aquecimento && !wk.list.some(e => e.sets.some(s => s.done));
   $("#pl-warm").hidden = !showWarm; $("#pl-warm").innerHTML = `<b>Aquecimento</b>${esc(wk.aquecimento)}`;
   $("#pl-tipbox").textContent = ex.dica || info.dica || "Sem dica para este exercício.";
