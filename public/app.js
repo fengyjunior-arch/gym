@@ -1192,7 +1192,7 @@ function renderPlayer(){
       <input data-s="${i}" data-f="reps" inputmode="numeric" value="${esc(s.reps)}" placeholder="${p?.reps || topReps(ex.reps)}" aria-label="Repetições série ${i+1}">
       <input data-s="${i}" data-f="kg" inputmode="decimal" value="${esc(s.kg)}" placeholder="${ex.sugKg || p?.kg || "kg"}" aria-label="Carga em kg série ${i+1}"></div>`; }).join("");
   { const box = $("#pl-last"), ls = lastForS(ex.nome);
-    if (firstOpen < 0) box.hidden = true;
+    if (true) box.hidden = true; /* cartão "última vez / sem registro anterior" retirado a pedido do Júnior; a coluna "Anterior" já mostra isso */
     else { box.hidden = false; const n = firstOpen + 1;
       if (!ls) box.innerHTML = `<small>Série ${n} · primeira vez</small><b>Sem registro anterior</b><span>Comece com uma carga confortável${ex.sugKg ? `, sugestão ${esc(String(ex.sugKg).replace(".", ","))} kg` : ""}.</span>`;
       else { const [ss, le] = ls, p = le.sets?.[firstOpen] || le.sets?.at(-1), d = new Date(ss.date).toLocaleDateString("pt-BR", { day:"numeric", month:"short" });
