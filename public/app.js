@@ -792,7 +792,7 @@ function drawChart(name){
     <text x="${l}" y="${H-8}">${pts[0].d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</text>
     <text x="${W-r}" y="${H-8}" text-anchor="end">${pts.at(-1).d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} · ${String(pts.at(-1).kg).replace(".", ",")} kg</text></svg>`;
 }
-function renderAll(){ renderHome(); renderRoutines(); renderPrograms(); renderWater(); renderToday(); renderSwapWarn(); renderCycle(); renderD30(); renderCustom(); }
+function renderAll(){ renderHome(); renderRoutines(); renderPrograms(); renderToday(); renderSwapWarn(); renderCycle(); renderCustom(); }
 
 /* ---------- navegação ---------- */
 const PANELS = ["inicio","treinos","progresso","comunidade","treino","perfil"];
@@ -1422,7 +1422,7 @@ function watchLeague(){
 
 /* ---------- backup ---------- */
 $("#bk-export").onclick = async () => {
-  const data = { app:"ironmind", versao:1, exportado:new Date().toISOString(), perfil:state.profile, planos:{ lista:state.plans, ativo:state.activeId }, medidas:state.measures || [], config:CFG, ciclo:CICLO, meus_exercicios:CUSTOM, desafio30:D30S, agua:WATER, metas:GOALS_L, saude:HEALTH, treinos:state.sessions };
+  const data = { app:"ironmind", versao:1, exportado:new Date().toISOString(), perfil:state.profile, planos:{ lista:state.plans, ativo:state.activeId }, medidas:state.measures || [], config:CFG, ciclo:CICLO, meus_exercicios:CUSTOM, metas:GOALS_L, saude:HEALTH, treinos:state.sessions };
   const name = `ironmind-backup-${new Date().toISOString().slice(0,10)}.json`, txt = JSON.stringify(data, null, 1);
   if (!DOWNLOADS){ $("#bk-note").textContent = "Baixar arquivos não está disponível nesta visualização."; return; }
   try { await DOWNLOADS.save({ filename:name, data:new Blob([txt], { type:"application/json" }) }); $("#bk-note").textContent = `Backup gerado: ${state.sessions.length} treinos, ${state.plans.length} planos.`; }
@@ -1445,10 +1445,8 @@ $("#bk-note").onclick = async e => {
     if (d.planos?.lista?.length){ state.plans = d.planos.lista; state.activeId = d.planos.ativo || d.planos.lista[0].id; await savePlans(); }
     if (Array.isArray(d.medidas)){ state.measures = d.medidas; await store.set("medidas", d.medidas); }
     if (d.config){ CFG = { ...CFG_DEF, ...d.config }; await store.set("config", CFG); renderCfg(); }
-    if (d.agua){ WATER = { meta:null, dias:{}, log:[], ...d.agua }; await store.set("agua", WATER); }
     if (Array.isArray(d.metas)){ GOALS_L = d.metas; await store.set("metas", GOALS_L); }
     if (Array.isArray(d.meus_exercicios)){ CUSTOM = d.meus_exercicios; applyCustom(); await store.set("meus_exercicios", CUSTOM); }
-    if (d.desafio30 !== undefined){ D30S = d.desafio30; await store.set("desafio30", D30S); }
     if (d.ciclo){ CICLO = { ...CICLO, ...d.ciclo }; await store.set("ciclo", CICLO); }
     if (d.saude?.dias){ HEALTH = { dias:{}, ...d.saude }; await store.set("saude", HEALTH); }
     state.homeDay = null; renderAll(); publishLeague(); $("#bk-note").textContent = `Pronto: ${add.length} treinos adicionados e dados restaurados.`;
@@ -1836,49 +1834,7 @@ Responda SOMENTE com JSON: {"opcoes":[{"nome":"nome exato da lista","motivo":"1 
   finally { btn.disabled = false; }
 };
 
-/* ---------- hidratação ---------- */
-let WATER = { meta:null, dias:{}, log:[] };
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-function waterAuto(){ const w = parseFloat(normProfile(state.profile).weight) || 0, base = w ? Math.round(w * 35 / 50) * 50 : 2500, trained = state.sessions.some(s => ymd(new Date(s.date)) === ymd()); return { base, total: base + (trained ? 500 : 0), trained, w }; }
-const waterGoal = () => +WATER.meta || waterAuto().total;
-function renderWater(){
-  if (!$("#wt-card")) return;
-  const ml = +WATER.dias[ymd()] || 0, goal = waterGoal(), a = waterAuto(), pct = Math.min(100, ml / goal * 100);
-  $("#wt-ml").textContent = `${ml.toLocaleString("pt-BR")} ml`;
-  $("#wt-goal").textContent = ml >= goal ? `Meta de ${goal.toLocaleString("pt-BR")} ml batida! 💧` : `de ${goal.toLocaleString("pt-BR")} ml · faltam ${(goal - ml).toLocaleString("pt-BR")} ml`;
-  $("#wt-bar").style.width = pct.toFixed(0) + "%";
-  const cups = Math.ceil(goal / 250), full = Math.floor(ml / 250);
-  $("#wt-cups").innerHTML = Array.from({ length: Math.min(cups, 14) }, (_, i) => `<span class="cup${i < full ? " on" : ""}"></span>`).join("");
-  $("#wt-undo").disabled = !(WATER.log || []).some(x => x.d === ymd());
-  $("#wt-auto").textContent = `Automática: ${a.w ? `35 ml por kg (${a.w} kg) = ${a.base.toLocaleString("pt-BR")} ml` : `2.500 ml (informe seu peso no Perfil para calcular)`}, mais 500 ml nos dias de treino${a.trained ? " (hoje você treinou)" : ""}.`;
-  if (document.activeElement !== $("#wt-meta")) $("#wt-meta").value = WATER.meta || "";
-}
-let wtSaveT = null;
-function saveWater(){ clearTimeout(wtSaveT); wtSaveT = setTimeout(async () => { try { await store.set("agua", WATER); } catch { toast("Não consegui salvar a água agora."); } }, 500); }
-$("#wt-card").onclick = e => {
-  const b = e.target.closest("[data-wt]");
-  if (b){ const k = ymd(), add = +b.dataset.wt, before = +WATER.dias[k] || 0; WATER.dias[k] = before + add; WATER.log = [...(WATER.log || []).filter(x => x.d === k), { d:k, ml:add }].slice(-30);
-    const dd = Object.keys(WATER.dias).sort(); if (dd.length > 60) dd.slice(0, dd.length - 60).forEach(x => delete WATER.dias[x]);
-    if (before < waterGoal() && WATER.dias[k] >= waterGoal()){ toast("Meta de água batida! 💧"); tone(1047, .15, .2); tone(1568, .3, .2, .15); }
-    saveWater(); renderWater(); renderToday(); return; }
-  if (e.target.closest("#wt-undo")){ const k = ymd(), i = (WATER.log || []).map(x => x.d).lastIndexOf(k); if (i < 0) return; const x = WATER.log.splice(i, 1)[0]; WATER.dias[k] = Math.max(0, (+WATER.dias[k] || 0) - x.ml); saveWater(); renderWater(); return; }
-  if (e.target.closest("#wt-cfg-btn")){ const f = $("#wt-cfg"); f.hidden = !f.hidden; $("#wt-cfg-btn").setAttribute("aria-expanded", !f.hidden); renderWater(); return; }
-  if (e.target.closest("#wt-save")){ const v = parseInt($("#wt-meta").value); WATER.meta = v >= 500 && v <= 8000 ? v : null; saveWater(); renderWater(); toast(WATER.meta ? "Meta de água salva." : "Meta automática ativada."); return; }
-  if (e.target.closest("#wt-ics")) waterIcs();
-};
-async function waterIcs(){
-  const [fh, fm] = ($("#wt-from").value || "08:00").split(":").map(Number), [th, tm] = ($("#wt-to").value || "20:00").split(":").map(Number), every = +$("#wt-every").value || 120;
-  const p2 = n => String(n).padStart(2,"0"), now = new Date(), stamp = `${now.getUTCFullYear()}${p2(now.getUTCMonth()+1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
-  const day = `${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}`, ev = [];
-  for (let m = fh*60 + fm, i = 0; m <= th*60 + tm && i < 16; m += every, i++){
-    const t = `${p2(Math.floor(m/60))}${p2(m%60)}00`, t2 = `${p2(Math.floor((m+5)/60))}${p2((m+5)%60)}00`;
-    ev.push("BEGIN:VEVENT", `UID:ironmind-agua-${i}-${Date.now()}@treino`, `DTSTAMP:${stamp}`, `DTSTART:${day}T${t}`, `DTEND:${day}T${t2}`, "RRULE:FREQ=DAILY", "SUMMARY:💧 Beber água", `DESCRIPTION:Meta do dia: ${waterGoal()} ml. Registre no Ironmind.`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Beber água", "TRIGGER:PT0M", "END:VALARM", "END:VEVENT");
-  }
-  if (!ev.length){ toast("Confira os horários."); return; }
-  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Ironmind//Agua//PT","CALSCALE:GREGORIAN", ...ev, "END:VCALENDAR"].join("\r\n");
-  if (!DOWNLOADS){ toast("Baixar arquivos não está disponível nesta visualização."); return; }
-  try { await DOWNLOADS.save({ filename:"ironmind-agua.ics", data:new Blob([ics], { type:"text/calendar" }) }); toast("Abra o arquivo baixado para adicionar ao calendário."); } catch { toast("Download cancelado."); }
-}
 
 /* ---------- cartão para compartilhar ---------- */
 let shBlob = null, shName = "";
@@ -2169,7 +2125,7 @@ $("#hl-how-btn").onclick = () => { const b = $("#hl-how"); b.hidden = !b.hidden;
 /* ---------- resumo de hoje (estilo widget) ---------- */
 function renderToday(){
   const box = $("#today"); if (!box) return; const P = activePlan(); if (!P) return;
-  const nx = nextDayIdx(), sel = state.homeDay != null && state.homeDay < P.dias.length ? state.homeDay : nx, d = P.dias[sel], goal = +normProfile(state.profile).days || 3, done = weekCount(0), ml = +WATER.dias[ymd()] || 0, wg = waterGoal();
+  const nx = nextDayIdx(), sel = state.homeDay != null && state.homeDay < P.dias.length ? state.homeDay : nx, d = P.dias[sel], goal = +normProfile(state.profile).days || 3, done = weekCount(0);
   const y = new Date(); y.setDate(y.getDate() - 1); const hy = HEALTH.dias[ymd(y)] || HEALTH.dias[ymd()];
   const trainedToday = state.sessions.some(s => ymd(new Date(s.date)) === ymd());
   const n = P.dias.length, musc = dayMuscNames(d), anim = state.twAnim || ""; state.twAnim = "";
@@ -2179,8 +2135,8 @@ function renderToday(){
       <div class="tw-dots" aria-hidden="true">${P.dias.map((_, i) => `<i class="${i === sel ? "on" : ""}${i === nx ? " nx" : ""}"></i>`).join("")}</div>` : ""}</div>
     ${(() => { try { const X = xpState(); return `<button class="tw tw-lv" data-tw="xp" aria-label="Nível ${X.L}"><span class="lv-hex">${X.L}</span><span class="lv-m"><span class="lv-t"><b>Nível ${X.L} · ${esc(X.title)}</b><em>${X.cur.toLocaleString("pt-BR")} / ${X.need.toLocaleString("pt-BR")} XP</em></span><i class="lv-bar"><i style="width:${Math.max(3, X.cur / X.need * 100).toFixed(0)}%"></i></i><span class="lv-s">Faltam ${(X.need - X.cur).toLocaleString("pt-BR")} XP para o nível ${X.L + 1}</span></span></button>`; } catch { return ""; } })()}
     <button class="tw" data-tw="prog"><small>Sequência</small><b>${streakWeeks()} ${streakWeeks() === 1 ? "semana" : "semanas"} 🔥</b><span>${done} de ${goal} treinos nesta semana</span></button>
-    <button class="tw" data-tw="water"><small>Água</small><b>${(ml/1000).toFixed(1).replace(".", ",")} de ${(wg/1000).toFixed(1).replace(".", ",")} L</b><span>Toque para +200 ml</span><i class="tw-bar" style="width:${Math.min(100, ml/wg*100).toFixed(0)}%"></i></button>
     ${hy && (hy.passos != null || hy.sono != null) ? `<button class="tw" data-tw="health"><small>Ontem</small><b>${hy.passos != null ? hy.passos.toLocaleString("pt-BR") + " passos" : ""}</b><span>${hy.sono != null ? `Sono: ${Math.floor(hy.sono/60)}h${String(hy.sono%60).padStart(2,"0")}` : ""}</span></button>` : ""}${(() => { const p = cyclePhase(); return p ? `<button class="tw" data-tw="cy"><small>Ciclo</small><b>Fase ${p.t.toLowerCase()}</b><span>Dia ${p.day} · ${p.f < 1 ? `carga ${Math.round((1 - p.f) * 100)}% menor` : "treino normal"}</span></button>` : ""; })()}`;
+  const sm = [...box.querySelectorAll(":scope > .tw:not(.tw-lv)")]; if (sm.length % 2) sm[sm.length - 1].style.gridColumn = "1/-1";
 }
 function stepHomeDay(dir){
   const P = activePlan(); if (!P || P.dias.length < 2) return;
@@ -2204,8 +2160,7 @@ $("#today").onclick = e => { if (Date.now() - twSwiped < 400) return;
   else if (k === "prog"){ prSec("resumo"); tab("progresso"); }
   else if (k === "cy") tab("perfil", "ciclo");
   else if (k === "xp") goCard("#xp-box");
-  else if (k === "health") goCard("#hl-card");
-  else { $('#wt-card [data-wt="200"]').click(); renderToday(); } };
+  else if (k === "health") goCard("#hl-card"); };
 
 /* ---------- modo foco ---------- */
 let FOCUS_MEM = false;
@@ -2410,36 +2365,6 @@ $("#cl-body").onclick = async e => {
     const was = CLUB_SEL !== undefined ? CLUB_SEL : myClub(); await setClub(null); if (was === UID){ try { await DB.doc("clubes/" + UID).delete(); } catch {} } toast("Você saiu do clube."); }
 };
 
-/* ---------- desafio de 30 dias ---------- */
-const D30 = [
-  { id:"flex", t:"100 flexões por dia", u:"flexões", alvo:d => 100, dica:"Divida ao longo do dia, por exemplo 5 séries de 20. Vale flexão inclinada se precisar." },
-  { id:"flexp", t:"Flexões progressivas", u:"flexões", alvo:d => 10 + Math.round(d * 3), dica:"Começa com 13 e chega a 100 no dia 30." },
-  { id:"agach", t:"Agachamentos 50 → 200", u:"agachamentos", alvo:d => 45 + Math.round(d * 5.2), dica:"Desça até a coxa ficar paralela ao chão, em várias séries." },
-  { id:"prancha", t:"Prancha até 5 minutos", u:"segundos de prancha", alvo:d => 20 + d * 10 - (d % 7 === 0 ? 20 : 0), dica:"Somando várias pranchas no dia. Mantenha o quadril alinhado." },
-  { id:"abd", t:"Abdômen de aço", u:"abdominais", alvo:d => 20 + d * 3, dica:"Misture abdominal bicicleta, prancha e elevação de pernas." },
-  { id:"passos", t:"10 mil passos por dia", u:"passos", alvo:d => 10000, dica:"Se importar do Apple Saúde ou Google Fit, o app marca sozinho os dias que bateu." },
-  { id:"burpee", t:"Burpees 10 → 50", u:"burpees", alvo:d => 8 + Math.round(d * 1.4), dica:"Pode dividir em séries curtas com descanso." },
-];
-let D30S = null;
-const d30Day = () => D30S ? Math.floor((new Date(ymd()) - new Date(D30S.inicio)) / 864e5) + 1 : 0;
-function renderD30(){
-  const box = $("#d30-card"); if (!box) return;
-  if (!D30S){ box.innerHTML = `<details class="d30-more"><summary><h3>Desafio de 30 dias</h3></summary><div class="d30-pick">${D30.map(c => `<button class="d30-opt" data-d30="${c.id}"><b>${esc(c.t)}</b><span>Dia 1: ${c.alvo(1).toLocaleString("pt-BR")} · Dia 30: ${c.alvo(30).toLocaleString("pt-BR")} ${esc(c.u)}</span></button>`).join("")}</div></details>`; return; }
-  const C = D30.find(c => c.id === D30S.id) || D30[0], day = Math.min(31, d30Day()), feitos = D30S.feitos || {};
-  if (C.id === "passos") for (let i = 1; i <= Math.min(30, day); i++){ const dt = new Date(D30S.inicio + "T12:00"); dt.setDate(dt.getDate() + i - 1); if ((HEALTH.dias[ymd(dt)]?.passos || 0) >= 10000) feitos[i] = true; }
-  const n = Object.keys(feitos).filter(k => +k <= 30).length, over = day > 30, todayDone = feitos[day];
-  box.innerHTML = `<div class="row between" style="flex-wrap:nowrap;gap:8px"><h3>${esc(C.t)}</h3><span class="tag">${over ? "Encerrado" : `Dia ${day} de 30`}</span></div>
-    ${over ? `<p style="margin:0"><b>${n === 30 ? "Desafio completo! 🏆 Você não falhou nenhum dia." : `Você completou ${n} de 30 dias.`}</b></p>` : `<div class="d30-today"><div><small>Meta de hoje</small><b>${C.alvo(day).toLocaleString("pt-BR")} ${esc(C.u)}</b></div><button class="btn ${todayDone ? "" : "primary"} sm" data-d30-done="${day}">${todayDone ? "Feito ✓ (desfazer)" : "Marcar como feito"}</button></div><p class="note" style="margin:0">${esc(C.dica)}</p>`}
-    <div class="d30-grid">${Array.from({ length:30 }, (_, i) => `<button class="d30-c${feitos[i+1] ? " on" : ""}${i+1 === day ? " cur" : ""}${i+1 > day ? " fut" : ""}" data-d30-done="${i+1}" ${i+1 > day ? "disabled" : ""} aria-label="Dia ${i+1}${feitos[i+1] ? ", feito" : ""}">${i+1}</button>`).join("")}</div>
-    <div class="row between"><span class="note" style="margin:0">${n} de 30 dias feitos</span><button class="mini" id="d30-stop">${over ? "Escolher outro desafio" : "Desistir do desafio"}</button></div>`;
-}
-async function saveD30(){ try { await store.set("desafio30", D30S); } catch { toast("Não consegui salvar agora."); } }
-$("#d30-card").onclick = async e => {
-  const pick = e.target.closest("[data-d30]"); if (pick){ D30S = { id:pick.dataset.d30, inicio:ymd(), feitos:{} }; renderD30(); await saveD30(); toast("Desafio começou hoje. Bora!"); return; }
-  const dn = e.target.closest("[data-d30-done]"); if (dn){ const k = +dn.dataset.d30Done; if (k > d30Day()) return; D30S.feitos = D30S.feitos || {}; if (D30S.feitos[k]) delete D30S.feitos[k]; else { D30S.feitos[k] = true; tone(1047, .12, .2); tone(1319, .2, .2, .12); if (Object.keys(D30S.feitos).length === 30) toast("Desafio de 30 dias completo! 🏆"); } renderD30(); await saveD30(); return; }
-  const st = e.target.closest("#d30-stop"); if (st){ if (d30Day() <= 30 && !st.dataset.arm){ st.dataset.arm = "1"; st.textContent = "Toque de novo para desistir"; setTimeout(() => { if (st.isConnected){ delete st.dataset.arm; st.textContent = "Desistir do desafio"; } }, 3000); return; } D30S = null; renderD30(); await saveD30(); }
-};
-
 /* ---------- liga: eventos ---------- */
 $("#lg-join").onchange = async e => { lgJoin = e.target.checked;
   if (!DB || !UID){ renderLeague(); return; }
@@ -2473,9 +2398,9 @@ showSec("progresso", SEC.progresso, true); showSec("treinos", SEC.treinos, true)
   } catch { $("#sync").textContent = "Sem conexão com seus dados"; }
   renderAll();
   if (!state.profile){ navReady = true; tab("perfil"); } else navRestore();
-  try { const [cf, ag, mt, hl, cy, cx, d30] = await Promise.all([store.get("config"), store.get("agua"), store.get("metas"), store.get("saude"), store.get("ciclo"), store.get("meus_exercicios"), store.get("desafio30")]); if (Array.isArray(cx)){ CUSTOM = cx; applyCustom(); } if (d30) D30S = d30; if (hl) HEALTH = { dias:{}, ...hl }; if (cy) CICLO = { ...CICLO, ...cy }; if (cf) CFG = { ...CFG_DEF, ...cf }; if (ag) WATER = { meta:null, dias:{}, log:[], ...ag }; if (Array.isArray(mt)) GOALS_L = mt; } catch {}
+  try { const [cf, mt, hl, cy, cx] = await Promise.all([store.get("config"), store.get("metas"), store.get("saude"), store.get("ciclo"), store.get("meus_exercicios")]); if (Array.isArray(cx)){ CUSTOM = cx; applyCustom(); } if (hl) HEALTH = { dias:{}, ...hl }; if (cy) CICLO = { ...CICLO, ...cy }; if (cf) CFG = { ...CFG_DEF, ...cf }; if (Array.isArray(mt)) GOALS_L = mt; } catch {}
   store.endPreload?.();
-  renderWater(); renderGoals(); renderHealth(); renderToday(); renderCycle(); renderSwapWarn(); renderHome(); renderD30(); renderCustom(); renderLibrary();
+  renderGoals(); renderHealth(); renderToday(); renderCycle(); renderSwapWarn(); renderHome(); renderCustom(); renderLibrary();
   renderCfg(); showSync(); setTimeout(flushPending, 3000); renderRem(); watchLeague(); watchChallenges(); watchFeed(); watchClubs(); renderLeague(); renderChallenges(); renderFeed(); renderCompare();
   try { DOWNLOADS = window.claude?.use ? await claude.use("downloads") : null; } catch { DOWNLOADS = null; }
   try { sample = window.claude?.use ? await claude.use("sample") : null; } catch { sample = null; }
