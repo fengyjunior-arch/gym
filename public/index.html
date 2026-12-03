@@ -16,7 +16,7 @@
 <link href="icons/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&amp;family=Manrope:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=linha001" rel="stylesheet"/>
+<link href="styles.css?v=notas001" rel="stylesheet"/>
 </head>
 <body>
 <div class="auth" hidden="" id="auth">
@@ -267,7 +267,7 @@
 <div class="row between" style="align-items:flex-start;flex-wrap:nowrap">
 <div style="min-width:0;flex:1"><div class="pl-name" id="pl-name">Exercício</div>
 <button aria-label="Mudar tempo de descanso" class="link" id="pl-rest-set"></button> <button class="link" id="pl-busy-open">Aparelho ocupado?</button></div>
-<button class="btn sm" id="pl-edit-btn">Editar</button>
+<div class="pl-side"><button aria-haspopup="dialog" class="btn sm" id="pl-notes-btn">Notas</button><button class="btn sm" id="pl-edit-btn">Editar</button></div>
 </div>
 <div class="block" hidden="" id="pl-warm"></div>
 </div>
@@ -275,7 +275,7 @@
 <div aria-live="polite" class="pl-last" hidden="" id="pl-last"></div>
 <div class="pl-head"><span>Série</span><span>Anterior</span><span>Reps</span><span>Kg</span></div>
 <div id="pl-rows"></div>
-<div class="pl-note"><label for="pl-ex-note">Nota deste exercício<textarea id="pl-ex-note" maxlength="300" placeholder="Ex.: senti o ombro, melhorar a descida, banco na posição 4" rows="2"></textarea></label><span class="note" id="pl-ex-last" style="margin:0"></span></div>
+
 <div class="row" id="pl-setbtns" style="justify-content:center;padding:12px 0"><button class="btn sm" id="pl-addset">+ Adicionar série</button><button class="btn sm" id="pl-delset">− Remover série</button></div>
 </div>
 <div class="pl-bottom"><button class="btn primary" id="pl-main">Registrar série</button></div>
@@ -458,6 +458,14 @@
 <p class="note" style="margin:0">Baixe a imagem e poste no Instagram, WhatsApp ou onde quiser.</p>
 </div>
 </div>
+<div aria-labelledby="pl-notes-t" aria-modal="true" class="how" hidden="" id="pl-notes-dlg" role="dialog">
+<div class="how-back" data-close="pl-notes-dlg"></div>
+<div class="how-sheet">
+<div class="row between" style="flex-wrap:nowrap"><h2 id="pl-notes-t">Notas do exercício</h2><button class="btn sm primary" data-close="pl-notes-dlg">Salvar</button></div>
+<p class="note" id="pl-notes-ex" style="margin:0"></p>
+<div class="pl-note"><textarea aria-labelledby="pl-notes-t" id="pl-ex-note" maxlength="300" placeholder="Ex.: senti o ombro, melhorar a descida, banco na posição 4" rows="4"></textarea><span class="note" id="pl-ex-last" style="margin:0"></span></div>
+</div>
+</div>
 <div aria-labelledby="pl-edit-t" aria-modal="true" class="how" hidden="" id="pl-edit" role="dialog">
 <div class="how-back" data-close="pl-edit"></div>
 <div class="how-sheet">
@@ -508,7 +516,7 @@
 <div class="toast" hidden="" id="toast"></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=linha001"></script>
-<script src="shim.js?v=linha001"></script>
+<script src="config.js?v=notas001"></script>
+<script src="shim.js?v=notas001"></script>
 </body>
 </html>

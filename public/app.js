@@ -1203,6 +1203,7 @@ function renderPlayer(){
   $("#pl-main").textContent = wk.wait ? "Iniciar treino" : firstOpen >= 0 ? `Registrar série ${firstOpen+1} de ${ex.sets.length}` : pending ? "Próximo exercício" : "Concluir treino";
   $("#pl-delset").disabled = ex.sets.length <= 1 || ex.sets.at(-1).done;
   if (document.activeElement !== $("#pl-ex-note")) $("#pl-ex-note").value = ex.nota || "";
+  notesBtn(); $("#pl-notes-ex").textContent = ex.nome;
   const lastNote = (() => { for (let k = state.sessions.length-1; k >= 0; k--){ const e = state.sessions[k].exercicios.find(x => x.nome === ex.nome && x.nota); if (e) return [state.sessions[k].date, e.nota]; } return null; })();
   $("#pl-ex-last").textContent = lastNote ? `Nota de ${new Date(lastNote[0]).toLocaleDateString("pt-BR", { day:"numeric", month:"short" })}: ${lastNote[1]}` : "";
   voiceExChange();
@@ -1286,7 +1287,9 @@ $("#pl-delset").onclick = () => { const ex = curEx(); if (!ex || ex.sets.length 
 $("#pl-rest-set").onclick = () => { const ex = curEx(); if (!ex) return; const cur = restSecs(ex.descanso), i = REST_OPTS.findIndex(v => v > cur); ex.descanso = (REST_OPTS[i] ?? REST_OPTS[0]) + "s"; saveDraft(); renderPlayer(); };
 $("#pl-minus").onclick = () => { if (rest){ rest.end = Math.max(Date.now() + 1000, rest.end - 15000); tickPlayer(); } };
 $("#pl-plus").onclick = () => { if (rest){ rest.end += 15000; rest.total += 15; rest.beeped = {}; tickPlayer(); } };
-$("#pl-ex-note").oninput = e => { const ex = curEx(); if (!ex) return; ex.nota = e.target.value; clearTimeout(e.target._t); e.target._t = setTimeout(saveDraft, 400); };
+function notesBtn(){ const has = !!(curEx()?.nota || "").trim(), b = $("#pl-notes-btn"); b.classList.toggle("has", has); b.setAttribute("aria-label", has ? "Notas (este exercício tem nota)" : "Notas"); }
+$("#pl-notes-btn").onclick = () => { if (!curEx()) return; openSheet("pl-notes-dlg"); setTimeout(() => { const t = $("#pl-ex-note"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 50); };
+$("#pl-ex-note").oninput = e => { const ex = curEx(); if (!ex) return; ex.nota = e.target.value; notesBtn(); clearTimeout(e.target._t); e.target._t = setTimeout(saveDraft, 400); };
 $("#pl-skip").onclick = () => { rest = null; $("#pl-rest").hidden = true; voiceCur = wk.cur; say(exSay(curEx()), true); };
 $("#pl-tip").onclick = () => { const b = $("#pl-tipbox"); b.hidden = !b.hidden; $("#pl-tip").setAttribute("aria-expanded", !b.hidden); };
 $("#pl-howto").onclick = () => { const ex = curEx(); if (ex) openHow(ex.nome); };

@@ -655,3 +655,12 @@ html,body{overscroll-behavior-y:none}
 #p-treino:not(.focus) .pl-row{padding-block:3px}
 #p-treino:not(.focus) .pl-row .n{width:28px;height:28px;font-size:13px}
 #p-treino:not(.focus) .pl-row input{box-sizing:border-box;padding:2px 4px;font-size:16px;min-height:0;height:31px}
+
+/* botão Notas acima do Editar + popup da nota */
+.pl-side{display:flex;flex-direction:column;gap:6px;flex:none}
+.pl-side .btn{width:100%}
+#pl-notes-btn{position:relative}
+#pl-notes-btn.has::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+#pl-notes-dlg .pl-note{padding:0}
+#pl-notes-dlg textarea{min-height:110px;font-size:16px}
+#p-treino.focus #pl-notes-dlg .pl-note{display:flex!important}
