@@ -664,3 +664,7 @@ html,body{overscroll-behavior-y:none}
 #pl-notes-dlg .pl-note{padding:0}
 #pl-notes-dlg textarea{min-height:110px;font-size:16px}
 #p-treino.focus #pl-notes-dlg .pl-note{display:flex!important}
+
+/* + série, − série e Aparelho ocupado na mesma linha */
+#pl-setbtns{flex-wrap:nowrap;gap:6px;padding-inline:12px!important}
+#pl-setbtns .btn{flex:0 1 auto;min-width:0;font-size:14px;padding:8px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

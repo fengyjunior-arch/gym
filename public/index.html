@@ -16,7 +16,7 @@
 <link href="icons/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&amp;family=Manrope:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=linha002" rel="stylesheet"/>
+<link href="styles.css?v=ocup001" rel="stylesheet"/>
 </head>
 <body>
 <div class="auth" hidden="" id="auth">
@@ -266,7 +266,7 @@
 <div id="pl-lvl"></div>
 <div class="row between" style="align-items:flex-start;flex-wrap:nowrap">
 <div style="min-width:0;flex:1"><div class="pl-name" id="pl-name">Exercício</div>
-<button aria-label="Mudar tempo de descanso" class="link" id="pl-rest-set"></button> <button class="link" id="pl-busy-open">Aparelho ocupado?</button></div>
+<button aria-label="Mudar tempo de descanso" class="link" id="pl-rest-set"></button></div>
 <div class="pl-side"><button aria-haspopup="dialog" class="btn sm" id="pl-notes-btn">Notas</button><button class="btn sm" id="pl-edit-btn">Editar</button></div>
 </div>
 <div class="block" hidden="" id="pl-warm"></div>
@@ -276,7 +276,7 @@
 <div class="pl-head"><span>Série</span><span>Anterior</span><span>Reps</span><span>Kg</span></div>
 <div id="pl-rows"></div>
 
-<div class="row" id="pl-setbtns" style="justify-content:center;padding:12px 0"><button class="btn sm" id="pl-addset">+ Adicionar série</button><button class="btn sm" id="pl-delset">− Remover série</button></div>
+<div class="row" id="pl-setbtns" style="justify-content:center;padding:12px 0"><button aria-label="Adicionar série" class="btn sm" id="pl-addset">+ Série</button><button aria-label="Remover série" class="btn sm" id="pl-delset">− Série</button><button class="btn sm primary" id="pl-busy-open">Aparelho ocupado</button></div>
 </div>
 <div class="pl-bottom"><button class="btn primary" id="pl-main">Registrar série</button></div>
 </section>
@@ -516,7 +516,7 @@
 <div class="toast" hidden="" id="toast"></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=linha002"></script>
-<script src="shim.js?v=linha002"></script>
+<script src="config.js?v=ocup001"></script>
+<script src="shim.js?v=ocup001"></script>
 </body>
 </html>
