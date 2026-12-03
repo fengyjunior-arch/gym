@@ -1117,6 +1117,22 @@ function beginWorkout(){
   const w = wk; window.ironmindFichas?.iniciar().then(id => { if (wk === w && !w.fk){ w.fk = id; saveDraft(); } }).catch(() => {});
   tickPlayer(); toast("Treino iniciado. Bom treino!");
 }
+/* contagem 3, 2, 1, VAI! grande na tela antes de o tempo começar */
+let cdRun = false;
+function countdownStart(){
+  if (cdRun) return; cdRun = true;
+  const ov = document.createElement("div"); ov.className = "cd-ov"; ov.setAttribute("role", "status"); ov.setAttribute("aria-live", "assertive");
+  document.body.appendChild(ov); const w = wk;
+  const show = (txt, go) => { ov.innerHTML = `<b class="cd-n${go ? " go" : ""}">${txt}</b>`; };
+  let n = 3;
+  const step = () => {
+    if (wk !== w || $("#p-treino").hidden){ ov.remove(); cdRun = false; return; }
+    if (n > 0){ show(n); try { tone(660, .15, .2); } catch {} try { say(ptInt(n), true); } catch {} try { if (CFG.vibrar) navigator.vibrate?.(80); } catch {} n--; setTimeout(step, 1000); }
+    else { show("VAI!", true); try { tone(880, .25, .25); tone(1175, .45, .25, .28); } catch {} try { say("Vai!", true); } catch {}
+      beginWorkout(); renderPlayer(); setTimeout(() => { ov.classList.add("out"); setTimeout(() => { ov.remove(); cdRun = false; }, 300); }, 700); }
+  };
+  step();
+}
 function stopPlayer(){ cadStop(); clearInterval(wkTimer); cancelAnimationFrame(plRAF); rest = null; try { speechSynthesis.cancel(); } catch {} keepAwake(false); }
 function curEx(){ return wk?.list[wk.cur]; }
 function startPlayerAnim(){
@@ -1194,7 +1210,7 @@ function renderPlayer(){
 function mainAction(){
   unlockAudio();
   const ex = curEx(); if (!ex){ openSheet("pl-edit"); return; }
-  if (wk.wait){ beginWorkout(); renderPlayer(); return; }
+  if (wk.wait){ countdownStart(); return; }
   const i = ex.sets.findIndex(s => !s.done);
   if (i >= 0){ registerSet(i); return; }
   const next = wk.list.findIndex((e,j) => j > wk.cur && e.sets.some(s => !s.done));
