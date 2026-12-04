@@ -1194,7 +1194,7 @@ function renderPlayer(){
   const info = infoOf(ex), prev = lastFor(ex.nome), firstOpen = ex.sets.findIndex(s => !s.done);
   $("#pl-lvl").innerHTML = `${lvlBars(+ex.nivel || info.nivel)} <span class="note">${MUSC[info.musc] || EXTRA[info.musc] || ""} · exercício ${wk.cur+1} de ${wk.list.length}</span>${(() => { const [a,b] = ssGroup(wk.cur); return b > a ? ` <span class="tag ss-tag">Superset ${wk.cur-a+1}/${b-a+1}</span>` : ""; })()}`;
   $("#pl-name").textContent = ex.nome; $("#pl-name").title = ex.nome; fitName(); requestAnimationFrame(fitName);
-  { const f = focoOf(ex.nome) || MUSC[info.musc] || EXTRA[info.musc] || ""; $("#pl-foco").textContent = f ? "Foco: " + f : ""; }
+  { const f = focoPart(ex.nome); $("#pl-foco").textContent = f ? "Foco: " + f : ""; }
   $("#pl-rest-set").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>${restSecs(ex.descanso)} s de descanso · <span class="alt">alterar</span>`;
   const showWarm = wk.aquecimento && !wk.list.some(e => e.sets.some(s => s.done));
   $("#pl-warm").hidden = !showWarm; $("#pl-warm").innerHTML = `<b>Aquecimento</b>${esc(wk.aquecimento)}`;
@@ -1890,6 +1890,14 @@ function focoOf(nome){
   const pre = n.toLowerCase() + " ", cnt = {};
   for (const k in FOCO) if (k.toLowerCase().startsWith(pre)) cnt[FOCO[k]] = (cnt[FOCO[k]] || 0) + 1;
   const best = Object.entries(cnt).sort((a,b) => b[1] - a[1])[0]; return best ? best[0] : "";
+}
+/* parte do músculo trabalhada: cadastro direto; senão tira palavras do fim do nome até achar um exercício conhecido ("Supino reto com barra" -> "Supino reto") */
+function focoPart(nome){
+  let f = focoOf(nome); if (f) return f;
+  const lc = {}; for (const k in FOCO) lc[k.toLowerCase()] = FOCO[k];
+  const w = String(nome || "").toLowerCase().split(/\s+/);
+  for (let n = w.length - 1; n >= 1; n--){ const k = w.slice(0, n).join(" "); if (["com","de","na","no","em","e"].includes(w[n-1])) continue; if (lc[k]) return lc[k]; }
+  return "";
 }
 function busyAlts(ex){
   const pf = normProfile(state.profile), info = infoOf(ex), have = new Set(wk.list.map(e => e.nome));
