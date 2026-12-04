@@ -1103,7 +1103,10 @@ function tone(freq, dur, vol = .2, delay = 0){
 }
 function mkEx(e){ const sg = suggest(e);
   return { nome:e.nome, series:e.series||"3", reps:e.reps||"10", descanso: CFG.descanso !== "plano" ? CFG.descanso + "s" : (e.descanso||"60s"), dica:e.dica||infoOf(e).dica||"", musculo:e.musculo||infoOf(e).musc, nivel:e.nivel||infoOf(e).nivel, ss:!!e.ss, sugKg: sg ? sg.kg : "",
-    sets: Array.from({length: Math.max(1, nSets(e.series||"3") - (CICLO.reduzir !== false && cyclePhase()?.k === "mens" && nSets(e.series||"3") >= 3 ? 1 : 0))}, () => ({ reps:"", kg:"", done:false })) }; }
+    sets: Array.from({length: Math.max(1, nSets(e.series||"3") - (CICLO.reduzir !== false && cyclePhase()?.k === "mens" && nSets(e.series||"3") >= 3 ? 1 : 0))}, (_, i) => prefillSet(e.nome, i)) }; }
+/* série já vem preenchida com o que foi feito na última vez neste exercício (mesma série; se hoje tiver mais séries, repete a última) */
+function prefillSet(nome, i){ const ps = lastFor(nome)?.sets || [], p = ps[i] || ps.at(-1);
+  return { reps: p && +p.reps ? String(p.reps) : "", kg: p && +p.kg ? String(p.kg).replace(".", ",") : "", done:false }; }
 function startWorkout(i){
   const P = activePlan(), d = P.dias[i]; let draft = null;
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); ptNames(draft); } catch {}
@@ -1274,7 +1277,10 @@ $("#pl-exit").onclick = () => { if (wk && wk.list.some(e => e.sets.some(s => s.d
 $("#pl-voice").onclick = () => { const on = !voiceOn(); VOICE_MEM = on; try { localStorage.setItem("forja:voice", on ? "1" : "0"); } catch {} renderPlayer(); renderCfg(); toast(on ? "Treino por voz ligado" : "Treino por voz desligado"); if (on){ voiceCur = wk ? wk.cur : -1; say(rest ? "Voz ligada." : "Voz ligada. " + exSay(curEx()), true); } else try { speechSynthesis.cancel(); } catch {} };
 $("#pl-sound").onclick = () => { const on = !soundOn(); try { localStorage.setItem("forja:sound", on ? "1" : "0"); } catch {} unlockAudio(); if (on) tone(880, .15); renderPlayer(); toast(on ? "Som ligado" : "Som desligado"); };
 $("#pl-thumbs").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "pl-add"){ renderEdit(); openSheet("pl-edit"); setTimeout(() => $("#pl-q").focus(), 50); return; } wk.cur = +b.dataset.i; saveDraft(); renderPlayer(); };
-$("#pl-rows").oninput = e => { const i = e.target.dataset.s; if (i == null) return; curEx().sets[+i][e.target.dataset.f] = e.target.value; saveDraft(); };
+$("#pl-rows").oninput = e => { const i = e.target.dataset.s, f = e.target.dataset.f; if (i == null) return; const S = curEx().sets, v = e.target.value; S[+i][f] = v;
+  /* a mudança vale também para as próximas séries deste exercício que ainda não foram feitas */
+  for (let j = +i + 1; j < S.length; j++){ if (S[j].done) continue; S[j][f] = v; const inp = $(`#pl-rows input[data-s="${j}"][data-f="${f}"]`); if (inp) inp.value = v; }
+  saveDraft(); };
 let sw = null, swJust = 0;
 $("#pl-rows").addEventListener("pointerdown", e => { const row = e.target.closest(".pl-row"); if (!row || e.target.closest("input")) return; sw = { row, x:e.clientX, y:e.clientY, id:e.pointerId, on:false }; });
 $("#pl-rows").addEventListener("pointermove", e => { if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
@@ -1292,7 +1298,7 @@ $("#pl-rows").onclick = e => {
   const i = +row.dataset.i, s = curEx().sets[i];
   if (s.done){ if (b){ s.done = false; saveDraft(); renderPlayer(); } return; }
   registerSet(i); };
-$("#pl-addset").onclick = () => { const ex = curEx(); if (!ex) return; ex.sets.push({ reps:"", kg:"", done:false }); saveDraft(); renderPlayer(); };
+$("#pl-addset").onclick = () => { const ex = curEx(); if (!ex) return; const L = ex.sets.at(-1); ex.sets.push(L ? { reps:L.reps, kg:L.kg, done:false } : prefillSet(ex.nome, 0)); saveDraft(); renderPlayer(); };
 $("#pl-delset").onclick = () => { const ex = curEx(); if (!ex || ex.sets.length <= 1 || ex.sets.at(-1).done) return; ex.sets.pop(); saveDraft(); renderPlayer(); };
 $("#pl-rest-set").onclick = () => { const ex = curEx(); if (!ex) return; const cur = restSecs(ex.descanso), i = REST_OPTS.findIndex(v => v > cur); ex.descanso = (REST_OPTS[i] ?? REST_OPTS[0]) + "s"; saveDraft(); renderPlayer(); };
 $("#pl-minus").onclick = () => { if (rest){ rest.end = Math.max(Date.now() + 1000, rest.end - 15000); tickPlayer(); } };
