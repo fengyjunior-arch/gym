@@ -639,9 +639,9 @@ html,body{overscroll-behavior-y:none}
 #pl-rest-set .alt{opacity:.75;font-weight:600}
 
 /* linhas das séries 40% mais baixas (fora do modo foco) */
-#p-treino .pl-row{padding-block:4px}
-#p-treino .pl-row .n{width:31px;height:31px;font-size:14px}
-#p-treino .pl-row input{box-sizing:border-box;padding:2px 4px;font-size:16px;min-height:0;height:35px}
+#p-treino .pl-row{padding-block:6px}
+#p-treino .pl-row .n{width:36px;height:36px;font-size:15px}
+#p-treino .pl-row input{box-sizing:border-box;padding:2px 4px;font-size:17px;min-height:0;height:44px}
 
 /* botão Notas acima do Editar + popup da nota */
 .pl-side{display:flex;flex-direction:column;gap:6px;flex:none}
