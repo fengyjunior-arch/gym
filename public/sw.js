@@ -1,6 +1,6 @@
 // Service worker do Ironmind: guarda o app no aparelho para abrir rápido e sem internet.
-const CACHE = "ironmind-0baedd93";
-const SHELL = ["./", "index.html", "styles.css?v=0baedd93", "app.js?v=0baedd93", "shim.js?v=0baedd93", "config.js?v=0baedd93",
+const CACHE = "ironmind-arrasta001";
+const SHELL = ["./", "index.html", "styles.css?v=arrasta001", "app.js?v=arrasta001", "shim.js?v=arrasta001", "desafios.js?v=arrasta001", "config.js?v=arrasta001",
   "lib/supabase.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -11,6 +11,7 @@ self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET") return;                       // salvar dados sempre vai para a internet
   if (url.hostname.endsWith("supabase.co")) return;       // banco de dados: nunca do cache
+  if (req.mode === "navigate" && url.pathname.endsWith("qr.html")) return; // tela da recepção: sempre da internet
   if (req.mode === "navigate") {                          // página: tenta a versão nova, senão usa a guardada
     e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put("index.html", cp)); return r; })
       .catch(() => caches.match("index.html")));

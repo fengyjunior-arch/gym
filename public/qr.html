@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ironmind · QR Code da recepção</title>
+<link rel="icon" href="icons/favicon-64.png">
+<style>
+  html,body{margin:0;height:100%;background:#12161c;color:#e8ebef;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;padding:3vh 3vw;box-sizing:border-box}
+  h1{margin:0;font-size:clamp(22px,4.5vh,48px);color:#ff7a3d;letter-spacing:.5px}
+  #nome{font-size:clamp(16px,3vh,30px);font-weight:700}
+  #qr{background:#fff;padding:2.5vh;border-radius:24px;line-height:0}
+  #qr svg{width:min(62vh,82vw);height:min(62vh,82vw);display:block}
+  #info{font-size:clamp(14px,2.4vh,24px);color:#97a1ad;max-width:900px}
+  #bar{width:min(62vh,82vw);height:8px;border-radius:6px;background:#2c343e;overflow:hidden}
+  #bar i{display:block;height:100%;background:#ff7a3d;width:100%;transition:width .25s linear}
+  .err{color:#ff6b6b}
+</style>
+</head>
+<body>
+<h1>IRONMIND · DESAFIOS</h1>
+<div id="nome">Carregando…</div>
+<div id="qr"></div>
+<div id="bar"><i></i></div>
+<div id="info">Abra o app Ironmind, vá em <b>Desafios</b> e toque em <b>Ler QR Code</b>. Ele muda a cada 30 segundos.</div>
+<script src="lib/supabase.js"></script>
+<script src="config.js"></script>
+<script src="lib/qrcode.js"></script>
+<script>
+(function () {
+  const P = new URLSearchParams(location.search), L = P.get("l"), K = P.get("k");
+  const $ = s => document.querySelector(s), CFG = window.IRONMIND_CONFIG || {};
+  if (!L || !K || !CFG.supabaseUrl) { $("#nome").innerHTML = '<span class="err">Link da tela incompleto. Copie de novo em Desafios › Administrador.</span>'; return; }
+  const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: false } });
+  const base = location.origin + location.pathname.replace(/[^/]*$/, "");
+  let fim = 0, dur = 30000;
+  async function atualizar() {
+    try {
+      const { data, error } = await sb.rpc("qr_tela", { p_local: L, p_chave: K });
+      if (error) throw error;
+      const q = qrcode(0, "M"); q.addData(base + "?qr=" + L + "." + data.codigo); q.make();
+      $("#qr").innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+      $("#nome").textContent = data.nome;
+      fim = Date.now() + data.expira_ms; setTimeout(atualizar, Math.max(1000, data.expira_ms + 300));
+    } catch (e) {
+      $("#nome").innerHTML = '<span class="err">Sem conexão ou tela não autorizada. Tentando de novo…</span>';
+      setTimeout(atualizar, 5000);
+    }
+  }
+  setInterval(() => { $("#bar i").style.width = Math.max(0, Math.min(100, (fim - Date.now()) / dur * 100)) + "%"; }, 250);
+  // manter a tela acesa
+  try { navigator.wakeLock?.request("screen").catch(() => {}); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") navigator.wakeLock?.request("screen").catch(() => {}); }); } catch {}
+  atualizar();
+})();
+</script>
+</body>
+</html>
