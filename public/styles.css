@@ -658,3 +658,12 @@ html,body{overscroll-behavior-y:none}
 /* descanso só em cima da imagem central */
 #p-treino .pl-rest{box-sizing:border-box;inset:auto;border-radius:14px;padding:8px;gap:4px;overflow:hidden}
 #p-treino .pl-rest .pl-clock{font-size:clamp(44px,15vw,72px)}
+
+/* cabeçalho do treino: nome + Notas/Editar pequenos na mesma linha; foco à esquerda e descanso à direita embaixo */
+.pl-titlerow{display:flex;align-items:center;gap:8px;min-width:0}
+.pl-titlerow .pl-name{flex:1;min-width:0}
+.pl-titlerow .pl-side{flex-direction:row;gap:6px}
+.pl-titlerow .pl-side .btn{width:auto;padding:2px 8px;font-size:11px;min-height:0;height:24px;border-radius:7px}
+.pl-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.pl-foco{font-size:13px;color:var(--muted,#9aa0a6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pl-sub #pl-rest-set{margin-top:0;margin-left:auto;flex:none}
