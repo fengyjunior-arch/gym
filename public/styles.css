@@ -672,3 +672,73 @@ html,body{overscroll-behavior-y:none}
 .pl-th{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .pl-th img{-webkit-user-drag:none;pointer-events:none}
 .pl-th.drag{transform:scale(1.12);box-shadow:0 8px 20px rgba(0,0,0,.45);border-color:var(--accent);z-index:2;opacity:1}
+/* Desafios do grupo: modelo "Pódio com abas" */
+.dz2{display:flex;flex-direction:column;gap:12px}
+.dz2-top{display:flex;align-items:center;gap:8px}
+.dz2-t{flex:1;font-size:18px}
+.dz2-sel{flex:1;min-width:0;position:relative;display:flex;align-items:center;gap:6px;cursor:pointer}
+.dz2-sel b{font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz2-sel span{color:var(--muted);flex:none;font-size:13px}
+.dz2-sel select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
+.dz2-sel select option{background:var(--surface);color:var(--fg)}
+.dz2-coinpill{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 10px 4px 4px;font-weight:800;cursor:pointer;white-space:nowrap}
+.dz2-coin{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2a8,#ff7a3d);color:#3a1a06;font-weight:800;font-size:18px;box-shadow:0 0 14px rgba(255,122,61,.45)}
+.dz2-coin.sm{width:24px;height:24px;font-size:12px;box-shadow:none}
+.dz2-ib{flex:none;width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--fg);font-size:17px;cursor:pointer;display:grid;place-items:center}
+.dz2-ib.on{border-color:var(--accent);color:var(--accent)}
+.dz2-tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.dz2-tabs button{background:none;border:0;border-radius:10px;padding:9px 4px;color:var(--muted);font:700 14px var(--body);cursor:pointer}
+.dz2-tabs button[aria-selected="true"]{background:#262e38;color:var(--fg)}
+.dz2-qr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--muted);font:500 13px var(--body);cursor:pointer}
+.dz2-qr>span:first-child{font-size:20px;color:var(--accent)}
+.dz2-qr b{color:var(--fg)}
+.dz2-qr em{margin-left:auto;font-style:normal;font-weight:800;color:var(--accent);padding-left:6px}
+.dz2-warn{display:flex;align-items:center;gap:10px;border:1px solid var(--warn);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--warn)}
+.dz2-warn .btn{flex:none}
+.dz2-fh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dz2-fh b{display:block;font-size:17px}
+.dz2-fh small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.dz2-chip{flex:none;font-weight:800;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--accent-soft);color:#ffb07a}
+.dz2-pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;background:var(--card,var(--surface));border:1px solid var(--line);border-radius:20px;padding:16px 12px 0;overflow:hidden}
+.dz2-pc{flex:0 1 100px;min-width:0;text-align:center}
+.dz2-pn{font-size:13px;font-weight:700;margin:4px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz2-pb{border-radius:12px 12px 0 0;background:#262d36;padding-top:6px;display:flex;flex-direction:column;align-items:center}
+.dz2-pb b{font-size:20px;font-weight:800;line-height:1.1}
+.dz2-pb small{font-size:11px;font-weight:600;opacity:.8}
+.dz2-pc.p1 .dz2-pb{background:linear-gradient(#ff7a3d,#a8410f);color:#1a0d05;box-shadow:var(--glow,none)}
+.dz2-av{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;color:#151515;font-weight:800;font-size:12px}
+.dz2-av.lg{width:44px;height:44px;font-size:17px}
+.dz2-avs{display:flex}.dz2-avs .dz2-av+.dz2-av{margin-left:-7px;box-shadow:0 0 0 2px var(--bg)}
+.dz2-tip{margin:0;text-align:center;font-size:13px;color:var(--fg)}
+.dz2-desc{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+.dz2-lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:6px 2px -4px}
+.dz2-sx{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}
+.dz2-sx::-webkit-scrollbar{display:none}
+.dz2-mini{flex:0 0 46%;min-width:150px;scroll-snap-align:start;text-align:left;background:var(--card,var(--surface));border:1px solid var(--line);border-radius:16px;padding:12px;color:var(--fg);font:inherit;cursor:pointer}
+.dz2-mini b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz2-mbar{display:block;height:6px;border-radius:9px;background:#262b33;margin:10px 0 6px;overflow:hidden}
+.dz2-mbar i{display:block;height:100%;border-radius:9px;background:var(--grad,var(--accent))}
+.dz2-mini.ok .dz2-mbar i{background:var(--ok)}
+.dz2-mf{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.dz2-mini.ok .dz2-mf>span{color:var(--ok)}
+.dz2-mf em{font-style:normal;font-weight:800;color:var(--accent)}
+.dz2-rk,.dz2-box{background:var(--card,var(--surface));border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.dz2-rk .dz2-fh{margin-bottom:6px}
+.dz2-rr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.dz2-rr.me .dz2-rn,.dz2-rr.me b{color:#ffb07a}
+.dz2-pos{width:16px;text-align:center;color:var(--muted);font-weight:700;font-size:13px}
+.dz2-rn{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz2-rr b{white-space:nowrap}
+.dz2-bal{display:flex;align-items:center;gap:14px;background:linear-gradient(150deg,#2a1a12,#1a1512 55%,#15171b);border:1px solid #3a2619;border-radius:20px;padding:16px}
+.dz2-bal b{display:block;font-size:24px;font-weight:800}
+.dz2-bal small{color:var(--muted)}
+.dz2-empty{text-align:center;color:var(--muted);padding:24px 10px;border:1px dashed var(--line);border-radius:18px}
+.dz2-empty .btn{margin-top:10px}
+.dz2-new b{display:block}
+.dz2-new .link{margin-top:8px}
+.dz2-code{font-family:var(--mono);letter-spacing:2px;font-size:16px;color:var(--accent)}
+.dz2-adj .dz2-lbl{margin:12px 2px 2px}
+.dz2 .dz-li{align-items:center}
+.dz2 .dz-opt{flex-direction:row;text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg);font-family:var(--body)}
+.dz2 .dz-opt small{color:var(--muted);font-size:12px}
+.dz2 .dz-opt input{accent-color:var(--accent)}
