@@ -1277,7 +1277,32 @@ $("#pl-finish").onclick = openEnd;
 $("#pl-exit").onclick = () => { if (wk && wk.list.some(e => e.sets.some(s => s.done))) openEnd(); else { clearDraft(); exitPlayer(); tab("inicio"); } };
 $("#pl-voice").onclick = () => { const on = !voiceOn(); VOICE_MEM = on; try { localStorage.setItem("forja:voice", on ? "1" : "0"); } catch {} renderPlayer(); renderCfg(); toast(on ? "Treino por voz ligado" : "Treino por voz desligado"); if (on){ voiceCur = wk ? wk.cur : -1; say(rest ? "Voz ligada." : "Voz ligada. " + exSay(curEx()), true); } else try { speechSynthesis.cancel(); } catch {} };
 $("#pl-sound").onclick = () => { const on = !soundOn(); try { localStorage.setItem("forja:sound", on ? "1" : "0"); } catch {} unlockAudio(); if (on) tone(880, .15); renderPlayer(); toast(on ? "Som ligado" : "Som desligado"); };
-$("#pl-thumbs").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "pl-add"){ renderEdit(); openSheet("pl-edit"); setTimeout(() => $("#pl-q").focus(), 50); return; } wk.cur = +b.dataset.i; saveDraft(); renderPlayer(); };
+$("#pl-thumbs").onclick = e => { const b = e.target.closest("button"); if (!b || Date.now() - thDrag.end < 400) return; if (b.id === "pl-add"){ renderEdit(); openSheet("pl-edit"); setTimeout(() => $("#pl-q").focus(), 50); return; } wk.cur = +b.dataset.i; saveDraft(); renderPlayer(); };
+/* segurar uma miniatura e arrastar para mudar a ordem dos exercícios */
+const thDrag = { end:0 };
+(() => {
+  const box = $("#pl-thumbs"); let d = null;
+  const cancel = () => { if (d?.timer) clearTimeout(d.timer); d = null; };
+  box.addEventListener("pointerdown", e => { const b = e.target.closest(".pl-th"); if (!b || b.id === "pl-add" || !wk) return;
+    d = { b, id:e.pointerId, x:e.clientX, y:e.clientY, on:false, from:+b.dataset.i };
+    d.timer = setTimeout(() => { if (!d) return; d.on = true; b.classList.add("drag"); try { box.setPointerCapture(d.id); } catch {} try { navigator.vibrate?.(30); } catch {} }, 350); });
+  box.addEventListener("pointermove", e => { if (!d || e.pointerId !== d.id) return;
+    if (!d.on){ if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) cancel(); return; }
+    e.preventDefault();
+    const r = box.getBoundingClientRect(); if (e.clientY < r.top + 20) box.scrollTop -= 8; else if (e.clientY > r.bottom - 20) box.scrollTop += 8;
+    const others = [...box.querySelectorAll(".pl-th:not(#pl-add)")].filter(x => x !== d.b);
+    const before = others.find(x => { const q = x.getBoundingClientRect(); return e.clientY < q.top + q.height / 2; });
+    box.insertBefore(d.b, before || $("#pl-add")); });
+  box.addEventListener("touchmove", e => { if (d?.on) e.preventDefault(); }, { passive:false });
+  box.addEventListener("contextmenu", e => { if (d) e.preventDefault(); });
+  box.addEventListener("dragstart", e => e.preventDefault());
+  const end = e => { if (!d || e.pointerId !== d.id) return; const { on, b } = d; cancel(); if (!on) return;
+    b.classList.remove("drag"); thDrag.end = Date.now();
+    const order = [...box.querySelectorAll(".pl-th:not(#pl-add)")].map(x => +x.dataset.i);
+    if (order.some((v, k) => v !== k)){ const cur = wk.list[wk.cur]; wk.list = order.map(k => wk.list[k]); wk.cur = Math.max(0, wk.list.indexOf(cur)); saveDraft(); }
+    renderPlayer(); };
+  box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+})();
 $("#pl-rows").oninput = e => { const i = e.target.dataset.s, f = e.target.dataset.f; if (i == null) return; const S = curEx().sets, v = e.target.value; S[+i][f] = v;
   /* a mudança vale também para as próximas séries deste exercício que ainda não foram feitas */
   for (let j = +i + 1; j < S.length; j++){ if (S[j].done) continue; S[j][f] = v; const inp = $(`#pl-rows input[data-s="${j}"][data-f="${f}"]`); if (inp) inp.value = v; }

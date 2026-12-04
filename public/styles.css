@@ -667,3 +667,8 @@ html,body{overscroll-behavior-y:none}
 .pl-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .pl-foco{font-size:13px;color:var(--muted,#9aa0a6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pl-sub #pl-rest-set{margin-top:0;margin-left:auto;flex:none}
+
+/* arrastar miniatura para reordenar */
+.pl-th{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.pl-th img{-webkit-user-drag:none;pointer-events:none}
+.pl-th.drag{transform:scale(1.12);box-shadow:0 8px 20px rgba(0,0,0,.45);border-color:var(--accent);z-index:2;opacity:1}
