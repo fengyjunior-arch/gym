@@ -10,8 +10,9 @@
   const dataBR = d => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   let P = null, open = {}, adminOpen = false, carregando = false, erro = "";
 
-  const valorDe = (m, k) => k.metrica === "seq" ? m.seq : k.metrica === "treinos" ? (k.periodo === "mes" ? m.mes : m.treinos) : (m[k.metrica] || 0);
-  const quando = k => k.periodo === "semana" ? "esta semana · renova segunda" : k.periodo === "mes" ? "este mês · renova dia 1" : "semanas seguidas";
+  const valorDe = (m, k) => k.metrica === "seqferro" ? (m.seqferro || 0) : k.metrica === "seq" ? m.seq : k.metrica === "treinos" ? (k.periodo === "mes" ? m.mes : m.treinos) : (m[k.metrica] || 0);
+  const quando = k => k.periodo === "semana" ? "esta semana · renova segunda" : k.periodo === "mes" ? "este mês · renova dia 1" : k.periodo === "disputa" ? "este mês · fichas para quem vencer" : "semanas seguidas";
+  const sem = n => n === 1 ? "1 semana" : `${n} semanas`;
 
   async function carregar() {
     if (carregando) return; carregando = true;
@@ -19,6 +20,23 @@
     catch (e) { erro = /function|does not exist|schema cache/i.test(e.message) ? "O servidor ainda não foi preparado para os desafios (falta rodar o arquivo supabase-desafios.sql no Supabase)." : "Não consegui carregar agora. Verifique a internet."; }
     finally { carregando = false; }
     render();
+  }
+
+  // Disputa do mês (Sequência de ferro): mostra quem está na frente
+  function disputa(g, k, eu) {
+    const v = valorDe(eu, k), rank = [...g.membros].sort((a, b) => valorDe(b, k) - valorDe(a, k));
+    const top = rank.length ? valorDe(rank[0], k) : 0, lideres = rank.filter(m => valorDe(m, k) === top && top > 0);
+    const lider = v > 0 && v === top, pct = top ? Math.round(v / top * 100) : 0;
+    const key = g.id + k.tipo;
+    const status = !top ? "Ninguém bateu a meta numa semana ainda."
+      : lider ? (lideres.length > 1 ? "Você está empatado na frente!" : "Você está na frente!")
+      : `Na frente: ${h(lideres.map(m => m.nome).join(", "))} com ${sem(top)}`;
+    return `<div class="dz-ch${lider && top >= k.meta ? " ok" : ""}">
+      <div class="row between"><div><b>${h(k.titulo)}</b><div class="note">${h(k.descr)} · ${quando(k)}</div></div><span class="dz-f">${lider ? "🥇 " : ""}+${k.fichas}</span></div>
+      <div class="dz-bar"><i style="width:${Math.max(3, pct)}%"></i></div>
+      <div class="row between note"><span>Você: ${sem(v)} seguidas · ${status}</span><button class="link" data-a="rank" data-k="${key}">${open[key] ? "Esconder ranking" : "Ver ranking do grupo"}</button></div>
+      ${open[key] ? `<ol class="dz-rank">${rank.map(m => `<li class="${m.eu ? "me" : ""}"><span>${h(m.nome)}${m.eu ? " (você)" : ""}</span><b>${sem(valorDe(m, k))}${valorDe(m, k) === top && top > 0 ? " 🥇" : ""}</b></li>`).join("")}</ol>` : ""}
+    </div>`;
   }
 
   function render() {
@@ -49,6 +67,7 @@
         ${g.membros.length < 2 ? '<p class="note dz-warn">Convide pelo menos 1 pessoa: os desafios só dão fichas em grupo de 2 ou mais.</p>' : ""}
         ${ativos.length ? "" : '<p class="note">Nenhum desafio escolhido ainda.</p>'}
         ${ativos.map(k => {
+          if (k.periodo === "disputa") return disputa(g, k, eu);
           const v = valorDe(eu, k), pct = Math.min(100, Math.round(v / k.meta * 100)), ok = v >= k.meta;
           const rank = [...g.membros].sort((a, b) => valorDe(b, k) - valorDe(a, k));
           const key = g.id + k.tipo;
@@ -80,7 +99,7 @@
       <li>Durar pelo menos <b>${cfg.min_minutos} minutos</b>.</li>
       <li>Marcar pelo menos <b>${cfg.min_series} séries</b>, cada uma na hora em que terminar (marcar tudo de uma vez não vale).</li>
       <li>Vale <b>1 treino por dia</b>.</li>
-    </ol><p class="note">Carga e repetições não contam, porque ninguém consegue conferir. O treino que não vale fica salvo normalmente no histórico.</p></details>`;
+    </ol><p class="note"><b>Sequência de ferro:</b> uma semana (segunda a domingo) conta quando tem ${cfg.seqferro_meta || 3} ou mais treinos válidos. Entram as semanas que começam no mês. Quando a última semana do mês acaba, quem tiver a maior sequência ganha as fichas.</p><p class="note">Carga e repetições não contam, porque ninguém consegue conferir. O treino que não vale fica salvo normalmente no histórico.</p></details>`;
 
     // últimos treinos conferidos
     if ((P.ultimos || []).length) html += `<div class="card"><h3>Treinos conferidos</h3>${P.ultimos.map(t => `

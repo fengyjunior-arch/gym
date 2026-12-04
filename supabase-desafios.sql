@@ -16,10 +16,12 @@ create table if not exists public.fichas_config (
   min_minutos int not null default 20,
   min_series int not null default 8,
   min_intervalo_seg int not null default 40,
+  seqferro_meta int not null default 3,             -- Sequência de ferro: treinos válidos por semana para a semana contar
   exigir_qr boolean not null default true          -- só vale treino com QR Code da academia lido
 );
 insert into public.fichas_config(id) values (1) on conflict do nothing;
 alter table public.fichas_config add column if not exists exigir_qr boolean not null default true;
+alter table public.fichas_config add column if not exists seqferro_meta int not null default 3;
 
 -- Quem é administrador (pode ver saldos e dar baixa nas trocas)
 create table if not exists public.admins (user_id uuid primary key references auth.users(id) on delete cascade);
@@ -27,7 +29,7 @@ create table if not exists public.admins (user_id uuid primary key references au
 -- Lista de desafios prontos
 create table if not exists public.desafios_catalogo (
   tipo text primary key, titulo text not null, descr text not null,
-  fichas int not null, periodo text not null,      -- semana | mes | sequencia
+  fichas int not null, periodo text not null,      -- semana | mes | sequencia | disputa (quem fizer mais no mês vence)
   metrica text not null, meta int not null, ordem int not null default 0
 );
 insert into public.desafios_catalogo values
@@ -39,7 +41,8 @@ insert into public.desafios_catalogo values
  ('mes12','Mês firme','12 treinos válidos no mês',100,'mes','treinos',12,6),
  ('mes16','Mês perfeito','16 treinos válidos no mês',150,'mes','treinos',16,7),
  ('seq4','Sequência de 4 semanas','4 semanas seguidas com 3 ou mais treinos',100,'sequencia','seq',4,8),
- ('seq8','Sequência de 8 semanas','8 semanas seguidas com 3 ou mais treinos',250,'sequencia','seq',8,9)
+ ('seq8','Sequência de 8 semanas','8 semanas seguidas com 3 ou mais treinos',250,'sequencia','seq',8,9),
+ ('seqferro','Sequência de ferro','Disputa do mês: vence quem fizer mais semanas seguidas com 3 ou mais treinos (mínimo 2 semanas; empate, todos ganham)',150,'disputa','seqferro',2,10)
 on conflict (tipo) do update set titulo=excluded.titulo, descr=excluded.descr, fichas=excluded.fichas,
   periodo=excluded.periodo, metrica=excluded.metrica, meta=excluded.meta, ordem=excluded.ordem;
 
@@ -158,6 +161,62 @@ begin
   end loop;
 end $$;
 
+-- Sequência de ferro: maior sequência de semanas seguidas batendo a meta semanal dentro do mês de "mes".
+-- Contam as semanas (segunda a domingo) que começam naquele mês; semana que ainda não começou não entra.
+create or replace function public.fx_seq_mes(u uuid, mes date) returns int
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare m0 date := date_trunc('month', mes)::date; m1 date := (date_trunc('month', mes) + interval '1 month')::date;
+  w date; atual int := 0; melhor int := 0; meta int := coalesce((select seqferro_meta from fichas_config where id = 1), 3);
+  hoje date := fx_tz(now())::date;
+begin
+  w := m0 + ((8 - extract(isodow from m0)::int) % 7);   -- 1ª segunda-feira do mês
+  while w < m1 and w <= hoje loop
+    if fx_metrica(u, 'treinos', w, w + 7) >= meta then atual := atual + 1; melhor := greatest(melhor, atual);
+    else atual := 0; end if;
+    w := w + 7;
+  end loop;
+  return melhor;
+end $$;
+
+-- Fecha as disputas de meses que já acabaram nos grupos da pessoa: quem teve o maior valor ganha (empate, todos ganham).
+-- Só conta quem já estava no grupo antes do mês acabar. Dá fichas 1 vez por mês (chave tipo:mês), mesmo em vários grupos.
+create or replace function public.fx_fechar_disputas(u uuid) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare c record; g record; k int; m0 date; m1 date; fim date; melhor int; ganhos jsonb := '[]'; n int; i int; us uuid[]; vs int[];
+  hoje date := fx_tz(now())::date;
+begin
+  for c in select * from desafios_catalogo where periodo = 'disputa' loop
+    for k in 1..2 loop
+      m0 := (date_trunc('month', hoje) - make_interval(months => k))::date;
+      m1 := (m0 + interval '1 month')::date;
+      fim := m0 + ((8 - extract(isodow from m0)::int) % 7);        -- 1ª segunda do mês
+      while fim + 7 < m1 loop fim := fim + 7; end loop;             -- última segunda do mês
+      continue when hoje < fim + 7;                                -- a última semana ainda não acabou
+      for g in
+        select gd.grupo_id from grupo_desafios gd
+          join grupo_membros gm on gm.grupo_id = gd.grupo_id and gm.user_id = u
+         where gd.tipo = c.tipo
+      loop
+        select array_agg(m.user_id), array_agg(case c.metrica when 'seqferro' then fx_seq_mes(m.user_id, m0) else 0 end)
+          into us, vs
+          from grupo_membros m where m.grupo_id = g.grupo_id and fx_tz(m.entrou)::date < m1;
+        continue when coalesce(array_length(us, 1), 0) < 2;
+        select max(v) into melhor from unnest(vs) v;
+        continue when melhor < c.meta;
+        for i in 1..array_length(us, 1) loop
+          continue when vs[i] <> melhor;
+          insert into fichas_extrato(user_id, chave, titulo, fichas)
+            values (us[i], c.tipo || ':' || to_char(m0, 'YYYY-MM'), c.titulo || ' (venceu ' || to_char(m0, 'MM/YYYY') || ')', c.fichas)
+            on conflict do nothing;
+          get diagnostics n = row_count;
+          if n > 0 and us[i] = u then ganhos := ganhos || jsonb_build_object('titulo', c.titulo, 'fichas', c.fichas); end if;
+        end loop;
+      end loop;
+    end loop;
+  end loop;
+  return ganhos;
+end $$;
+
 -- Confere todos os desafios ativos nos grupos da pessoa e dá as fichas que faltarem
 create or replace function public.fx_avaliar(u uuid, d date) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -168,6 +227,7 @@ begin
       join grupo_desafios gd on gd.tipo = k.tipo
       join grupo_membros gm on gm.grupo_id = gd.grupo_id and gm.user_id = u
      where (select count(*) from grupo_membros x where x.grupo_id = gd.grupo_id) >= 2
+       and k.periodo <> 'disputa'   -- disputas são fechadas no fim do mês (fx_fechar_disputas)
   loop
     if c.periodo = 'semana' then
       d0 := date_trunc('week', d)::date; d1 := d0 + 7; per := to_char(d0, 'IYYY-"S"IW');
@@ -185,7 +245,7 @@ begin
       if n > 0 then ganhos := ganhos || jsonb_build_object('titulo', c.titulo, 'fichas', c.fichas); end if;
     end if;
   end loop;
-  return ganhos;
+  return ganhos || fx_fechar_disputas(u);
 end $$;
 
 -- ---------- funções chamadas pelo app ----------
@@ -336,11 +396,12 @@ end $$;
 
 -- 4) Tudo que a tela Desafios precisa, numa chamada só
 create or replace function public.fichas_painel() returns jsonb
-language plpgsql stable security definer set search_path = public, extensions as $$
+language plpgsql volatile security definer set search_path = public, extensions as $$
 declare u uuid := auth.uid(); hoje date := fx_tz(now())::date; w0 date := date_trunc('week', hoje)::date;
   m0 date := date_trunc('month', hoje)::date; m1 date := (date_trunc('month', hoje) + interval '1 month')::date;
 begin
   if u is null then raise exception 'login'; end if;
+  perform fx_fechar_disputas(u);   -- dá as fichas de quem venceu a disputa do mês passado
   return jsonb_build_object(
     'saldo', (select coalesce(sum(fichas), 0) from fichas_extrato where user_id = u),
     'semana_ganho', (select coalesce(sum(fichas), 0) from fichas_extrato where user_id = u and fichas > 0 and criado >= w0),
@@ -362,7 +423,8 @@ begin
             'cedo', fx_metrica(m.user_id, 'cedo', w0, w0 + 7),
             'noite', fx_metrica(m.user_id, 'noite', w0, w0 + 7),
             'mes', fx_metrica(m.user_id, 'treinos', m0, m1),
-            'seq', (fx_sequencia(m.user_id, hoje)).semanas
+            'seq', (fx_sequencia(m.user_id, hoje)).semanas,
+            'seqferro', fx_seq_mes(m.user_id, hoje)
           ) order by m.entrou) from grupo_membros m where m.grupo_id = g.id)
       ) order by g.criado), '[]')
       from grupos g join grupo_membros gm on gm.grupo_id = g.id and gm.user_id = u)
@@ -423,6 +485,8 @@ revoke all on function public.fx_qr(bytea, bigint) from public, anon, authentica
 revoke all on function public.fx_avaliar(uuid, date) from public, anon, authenticated;
 revoke all on function public.fx_metrica(uuid, text, date, date) from public, anon, authenticated;
 revoke all on function public.fx_sequencia(uuid, date) from public, anon, authenticated;
+revoke all on function public.fx_seq_mes(uuid, date) from public, anon, authenticated;
+revoke all on function public.fx_fechar_disputas(uuid) from public, anon, authenticated;
 
 -- Funções só para quem está logado (a tela do QR é a única liberada sem login)
 do $$ declare f text; begin
