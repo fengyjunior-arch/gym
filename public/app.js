@@ -1136,7 +1136,9 @@ function countdownStart(){
     else { show("VAI!", true); try { tone(880, .25, .25); tone(1175, .45, .25, .28); } catch {} try { say("Vai!", true); } catch {}
       beginWorkout(); renderPlayer();
       const frase = START_MSGS[Math.floor(Math.random() * START_MSGS.length)];
-      setTimeout(() => { ov.innerHTML = `<b class="cd-n cd-frase">${frase}</b>`; try { say(frase, true); } catch {}
+      setTimeout(() => { ov.innerHTML = `<b class="cd-n cd-frase">${frase.split(" ").map(w => `<span style="display:inline-block;white-space:nowrap">${w}</span>`).join(" ")}</b>`;
+        { const el = ov.firstChild, maxW = innerWidth - 36; let fs = parseFloat(getComputedStyle(el).fontSize);
+          for (let k = 0; k < 40 && ([...el.children].some(c => c.offsetWidth > maxW) || el.offsetHeight > innerHeight * .6); k++){ fs *= .93; el.style.fontSize = fs + "px"; } } try { say(frase, true); } catch {}
         setTimeout(() => { ov.classList.add("out"); setTimeout(() => { ov.remove(); cdRun = false; }, 300); }, 1600); }, 700); }
   };
   step();

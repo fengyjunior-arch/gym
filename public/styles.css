@@ -622,9 +622,10 @@ html,body{overscroll-behavior-y:none}
 .cd-n.go{font-size:min(30vw,150px);color:#fff;text-shadow:0 0 40px rgba(255,122,58,.9)}
 @keyframes cdPop{0%{transform:scale(1.6);opacity:0}20%{transform:scale(1);opacity:1}85%{opacity:1}100%{transform:scale(.85);opacity:.2}}
 .cd-n.go{animation:cdGo .7s ease-out both}
-.cd-n.cd-frase{font-family:var(--display);font-size:min(19vw,120px);line-height:.95;text-align:center;padding:0 18px;max-width:100%;box-sizing:border-box;overflow-wrap:break-word;text-transform:uppercase;animation:cdGo .7s ease-out both}
+.cd-n.cd-frase{font-family:var(--display);font-size:min(19vw,120px);line-height:.95;text-align:center;padding:0 18px;max-width:100%;box-sizing:border-box;overflow-wrap:normal;word-break:normal;hyphens:none;text-transform:uppercase;animation:cdFrase .5s ease-out both}
+@keyframes cdFrase{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes cdGo{0%{transform:scale(.6);opacity:0}30%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.cd-n,.cd-n.go{animation:none}}
+@media (prefers-reduced-motion:reduce){.cd-n,.cd-n.go,.cd-n.cd-frase{animation:none}}
 
 /* tela do treino: GIF quadrado e área um pouco menor */
 .pl-stage{height:min(34vh,280px);min-height:220px}
