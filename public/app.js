@@ -1827,7 +1827,7 @@ $("#cfg-card").onchange = async e => {
   }
   toast("Configuração salva.");
 };
-$("#cfg-voice-test").onclick = e => { e.preventDefault(); say(VOICE_TEST[voiceTestI++ % VOICE_TEST.length], true, true); };
+if (document.getElementById("cfg-voice-test")) $("#cfg-voice-test").onclick = e => { e.preventDefault(); say(VOICE_TEST[voiceTestI++ % VOICE_TEST.length], true, true); };
 let wakeLock = null;
 async function keepAwake(on){
   try { if (on && CFG.telaLigada && navigator.wakeLock && !wakeLock && document.visibilityState === "visible"){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }

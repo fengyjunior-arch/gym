@@ -393,6 +393,14 @@
 <label style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500;color:var(--fg)">Iniciar descanso ao registrar série<input id="cfg-auto" type="checkbox"/></label>
 <label style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500;color:var(--fg)">Som no descanso<input id="cfg-sound" type="checkbox"/></label>
 <label style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500;color:var(--fg)">Treino por voz<input id="cfg-voice" type="checkbox"/></label>
+</div>
+<div id="cfg-voice-box" style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+<label for="cfg-voice-name">Voz do treino<select id="cfg-voice-name"><option value="">Voz padrão do aparelho</option></select></label>
+<label for="cfg-voice-rate">Velocidade da voz<select id="cfg-voice-rate"><option value="0.9">Mais calma</option><option value="1">Normal</option><option value="1.1">Um pouco mais rápida</option><option value="1.2">Rápida</option></select></label>
+<button class="btn sm" id="cfg-voice-test" type="button">🔊 Ouvir a voz</button>
+<p class="note" id="cfg-voice-tip" hidden style="margin:0">Dica: as vozes mais naturais são as do Google (Android) e as "Melhoradas" do iPhone. Se só aparecer voz robótica, baixe uma voz em português do Brasil nas configurações de voz do celular e volte aqui.</p>
+</div>
+<div class="cfg-toggles">
 <label style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500;color:var(--fg)">Vibrar no fim do descanso<input id="cfg-vib" type="checkbox"/></label>
 <label style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500;color:var(--fg)">Manter a tela ligada no treino<input id="cfg-awake" type="checkbox"/></label>
 </div>
