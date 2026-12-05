@@ -1170,7 +1170,7 @@ function tickPlayer(){
   const left = Math.max(0, Math.ceil((rest.end - Date.now())/1000));
   $("#pl-clock").textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
   $("#pl-bar").style.width = `${Math.max(0, Math.min(100, 100 * left / rest.total))}%`;
-  if (left === 10 && rest.total > 15 && !rest.beeped[10]){ rest.beeped[10] = 1; say("Faltam dez segundos."); }
+  if (left === 10 && rest.total > 15 && !rest.beeped[10]){ rest.beeped[10] = 1; say("Faltam dez segundos. Prepara."); }
   if (left <= 3 && left > 0 && !rest.beeped[left]){ rest.beeped[left] = 1; tone(660, .15, .18); say(ptInt(left), true); }
   if (left <= 0){ rest = null; $("#pl-rest").hidden = true; tone(880, .25, .25); tone(1175, .45, .25, .28); voiceCur = wk.cur; say("Vai! " + exSay(curEx()), true);
     try { if (CFG.vibrar) navigator.vibrate?.([200,100,200]); } catch {}
@@ -1190,7 +1190,7 @@ function startRest(sec){
   rest = { end: Date.now() + sec*1000, total: sec, beeped:{} };
   $("#pl-next").textContent = nextSet >= 0 ? `Próximo: série ${nextSet+1} de ${ex.nome}` : (() => { const n = wk.list.find(e => e.sets.some(s => !s.done)); return n ? `Próximo: ${n.nome}` : ""; })();
   $("#pl-rest").hidden = false; placeRest(); $("#pl-go").hidden = true; tickPlayer();
-  say(`Descanse ${secSay(sec)}. ${$("#pl-next").textContent.replace("Próximo:", "Depois,").replace(/\d+/g, m => ptInt(+m))}`, true);
+  say(`Descanse ${secSay(sec)}. ${nextSet >= 0 ? `Depois, ${ordF(nextSet)} série de ${ex.nome}.` : $("#pl-next").textContent.replace("Próximo:", "Depois, vem").replace(/\d+/g, m => ptInt(+m))}`, true);
 }
 function renderPlayer(){
   if (!wk) return;
@@ -1648,14 +1648,65 @@ function achNew(before){
 }
 
 /* ---------- voz ---------- */
-let VOICE_MEM = false, ptVoice = null, voiceCur = -1;
+let VOICE_MEM = false, ptVoice = null, voiceCur = -1, voiceList = [];
 const voiceOn = () => { try { const v = localStorage.getItem("forja:voice"); return v === null ? VOICE_MEM : v === "1"; } catch { return VOICE_MEM; } };
-function pickVoice(){ try { const vs = speechSynthesis.getVoices(); ptVoice = vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null; } catch {} }
-if ("speechSynthesis" in window){ pickVoice(); try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch {} }
-function say(t, cut){
-  if (!voiceOn() || !("speechSynthesis" in window)) return;
-  try { if (cut) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; if (ptVoice) u.voice = ptVoice; u.rate = 1.05; speechSynthesis.speak(u); } catch {}
+const voicePref = () => { try { return localStorage.getItem("forja:voiceName") || ""; } catch { return ""; } };
+const voiceRate = () => { try { const r = parseFloat(localStorage.getItem("forja:voiceRate")); return r > 0 ? r : 1; } catch { return 1; } };
+// Nota de "humanidade" de cada voz: vozes neurais/online (Google, Microsoft Natural, Siri/Melhorada) soam muito menos robóticas.
+function voiceScore(v){
+  const n = (v.name + " " + (v.voiceURI || "")).toLowerCase(), l = (v.lang || "").toLowerCase().replace("_", "-");
+  let s = l === "pt-br" ? 100 : l.startsWith("pt") ? 40 : -999;
+  if (/natural|neural|wavenet|studio|journey/.test(n)) s += 60;
+  if (/premium|enhanced|melhorad|aprimorad|siri/.test(n)) s += 50;
+  if (/network|online/.test(n)) s += 35;
+  if (/google/.test(n)) s += 30;
+  if (/francisca|thalita|antonio|brenda|donato|elza|giovanna|leila|leticia|manuela|nicolau|valerio|yara|humberto|julio/.test(n)) s += 15;
+  if (/compact|espeak|e-speak|eloquence|novelty|grandma|grandpa|rocko|shelley|flo|reed|sandy|eddy/.test(n)) s -= 60;
+  if (/-local\b/.test(n)) s -= 5;
+  if (v.localService === false) s += 5;
+  return s;
 }
+function pickVoice(){
+  try {
+    voiceList = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang || "")).sort((a, b) => voiceScore(b) - voiceScore(a));
+    const pref = voicePref();
+    ptVoice = (pref && voiceList.find(v => v.voiceURI === pref || v.name === pref)) || voiceList[0] || null;
+    renderVoiceCfg();
+  } catch {}
+}
+if ("speechSynthesis" in window){ pickVoice(); try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch {} setTimeout(pickVoice, 1500); }
+// Deixa o texto mais falado e menos "lido": tira emojis/símbolos e troca pontos curtos por pausas leves.
+function voiceText(t){
+  return String(t).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s*[•·|]\s*/g, ", ").replace(/\s+/g, " ").trim();
+}
+let sayTimer = 0;
+function say(t, cut, force){
+  if ((!voiceOn() && !force) || !("speechSynthesis" in window)) return;
+  try {
+    const txt = voiceText(t); if (!txt) return;
+    const speak = () => { try { const u = new SpeechSynthesisUtterance(txt); u.lang = ptVoice?.lang || "pt-BR"; if (ptVoice) u.voice = ptVoice; u.rate = voiceRate(); u.pitch = 1; u.volume = 1; speechSynthesis.speak(u); if (speechSynthesis.paused) speechSynthesis.resume(); } catch {} };
+    clearTimeout(sayTimer);
+    // No Chrome, falar logo depois de cancelar às vezes engole a frase ou o começo dela: uma pausa mínima evita isso.
+    if (cut && (speechSynthesis.speaking || speechSynthesis.pending)){ speechSynthesis.cancel(); sayTimer = setTimeout(speak, 60); }
+    else speak();
+  } catch {}
+}
+function voiceLabel(v, i){
+  const nm = v.name.replace(/^Microsoft\s+/i, "").replace(/\s*\(.*?Portugu[eê]s.*?\)\s*/i, " ").replace(/\s+-\s+Portuguese.*$/i, "").trim();
+  return (i === 0 ? "⭐ " : "") + nm + (/^pt[-_]br/i.test(v.lang) ? "" : " (Portugal)") + (i === 0 ? " (recomendada)" : "");
+}
+function renderVoiceCfg(){
+  const sel = document.getElementById("cfg-voice-name"); if (!sel) return;
+  const box = document.getElementById("cfg-voice-box"); if (box) box.hidden = !("speechSynthesis" in window);
+  sel.innerHTML = voiceList.length ? voiceList.map((v, i) => `<option value="${esc(v.voiceURI || v.name)}">${esc(voiceLabel(v, i))}</option>`).join("") : `<option value="">Voz padrão do aparelho</option>`;
+  if (ptVoice) sel.value = ptVoice.voiceURI || ptVoice.name;
+  const rs = document.getElementById("cfg-voice-rate"); if (rs) rs.value = String(voiceRate());
+  const tip = document.getElementById("cfg-voice-tip");
+  if (tip){ const best = voiceList[0], good = best && voiceScore(best) >= 130;
+    tip.hidden = good; }
+}
+const VOICE_TEST = ["Bora! Primeira série de quatro, doze repetições com vinte quilos.", "Boa! Descanse um minuto e meio. Depois, segunda série.", "Faltam dez segundos. Prepara... três, dois, um, vai!"];
+let voiceTestI = 0;
 // Números por extenso para a voz: evita que o sintetizador leia "4: 12" ou "1:30" como horário.
 const PT_U = ["zero","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","catorze","quinze","dezesseis","dezessete","dezoito","dezenove"];
 const PT_D = ["","","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa"];
@@ -1663,11 +1714,14 @@ const PT_C = ["","cento","duzentos","trezentos","quatrocentos","quinhentos","sei
 function ptInt(n){ n = Math.round(Math.abs(n)); if (n < 20) return PT_U[n]; if (n < 100) return PT_D[Math.floor(n/10)] + (n % 10 ? " e " + PT_U[n % 10] : ""); if (n === 100) return "cem"; if (n < 1000) return PT_C[Math.floor(n/100)] + (n % 100 ? " e " + ptInt(n % 100) : ""); if (n < 1e6){ const m = Math.floor(n/1000), r = n % 1000; return (m === 1 ? "mil" : ptInt(m) + " mil") + (r ? (r < 100 || r % 100 === 0 ? " e " : " ") + ptInt(r) : ""); } return String(n); }
 const ptF = n => ptInt(n).replace(/\bum$/, "uma").replace(/\bdois$/, "duas");
 function numSay(v){ const t = String(v).replace(",", ".").trim(), x = parseFloat(t); if (!isFinite(x)) return String(v); const [i, d] = t.split("."); return ptInt(+i) + (d && +d ? " vírgula " + (d.length === 1 || d[0] !== "0" ? ptInt(+d) : d.split("").map(c => PT_U[+c]).join(" ")) : ""); }
-const secSay = n => n >= 60 && n % 60 === 0 ? `${n === 60 ? "um minuto" : ptInt(n/60) + " minutos"}` : n > 60 ? `${Math.floor(n/60) === 1 ? "um minuto" : ptInt(Math.floor(n/60)) + " minutos"} e ${ptInt(n%60)} segundos` : `${ptInt(n)} segundos`;
+const secSay = n => n % 60 === 30 && n > 60 ? (n < 120 ? "um minuto e meio" : ptInt(Math.floor(n/60)) + " minutos e meio") : n >= 60 && n % 60 === 0 ? `${n === 60 ? "um minuto" : ptInt(n/60) + " minutos"}` : n > 60 ? `${Math.floor(n/60) === 1 ? "um minuto" : ptInt(Math.floor(n/60)) + " minutos"} e ${ptInt(n%60)} segundos` : `${ptInt(n)} segundos`;
+const PT_ORD = ["primeira","segunda","terceira","quarta","quinta","sexta","sétima","oitava","nona","décima"];
+const ordF = i => PT_ORD[i] || "série " + ptInt(i+1);
 function exSay(ex){
-  if (!ex) return ""; const i = ex.sets.findIndex(s => !s.done); if (i < 0) return ex.nome + ". Todas as séries feitas.";
-  const p = lastFor(ex.nome)?.sets?.[i], kg = ex.sugKg || p?.kg;
-  return `${ex.nome}. Série ${ptInt(i+1)} de ${ptInt(ex.sets.length)}. ${ptF(parseInt(p?.reps) || topReps(ex.reps))} ${(parseInt(p?.reps) || topReps(ex.reps)) === 1 ? "repetição" : "repetições"}${kg ? `, com ${numSay(kg)} quilos` : ""}.${p && p.kg && String(p.kg) !== String(kg) ? ` Da última vez, ${ptF(parseInt(p.reps) || 0)} com ${numSay(p.kg)} quilos.` : ""}`;
+  if (!ex) return ""; const i = ex.sets.findIndex(s => !s.done); if (i < 0) return ex.nome + ", todas as séries feitas.";
+  const p = lastFor(ex.nome)?.sets?.[i], kg = ex.sugKg || p?.kg, r = parseInt(p?.reps) || topReps(ex.reps);
+  const serie = ex.sets.length === 1 ? "Série única" : i === ex.sets.length - 1 && i > 0 ? "Última série" : `${ordF(i)[0].toUpperCase() + ordF(i).slice(1)} série de ${ptF(ex.sets.length)}`;
+  return `${ex.nome}. ${serie}: ${ptF(r)} ${r === 1 ? "repetição" : "repetições"}${kg ? `, com ${numSay(kg)} quilos` : ""}.${p && p.kg && String(p.kg) !== String(kg) ? ` Na última vez, foram ${ptF(parseInt(p.reps) || 0)} com ${numSay(p.kg)}.` : ""}`;
 }
 function voiceExChange(){ if (!wk) return; if (wk.cur !== voiceCur){ voiceCur = wk.cur; if (!rest) say(exSay(curEx()), true); } }
 
@@ -1759,10 +1813,13 @@ function renderCfg(){
   $("#cfg-auto").checked = CFG.autoRest; $("#cfg-vib").checked = CFG.vibrar; $("#cfg-awake").checked = CFG.telaLigada;
   $("#cfg-sound").checked = soundOn(); $("#cfg-voice").checked = voiceOn();
   $("#cfg-voice").closest("label").hidden = !("speechSynthesis" in window);
+  renderVoiceCfg();
 }
 $("#cfg-card").onchange = async e => {
   const id = e.target.id;
   if (id === "cfg-sound"){ try { localStorage.setItem("forja:sound", e.target.checked ? "1" : "0"); } catch {} }
+  else if (id === "cfg-voice-name"){ try { localStorage.setItem("forja:voiceName", e.target.value); } catch {} pickVoice(); say(VOICE_TEST[0], true, true); }
+  else if (id === "cfg-voice-rate"){ try { localStorage.setItem("forja:voiceRate", e.target.value); } catch {} say(VOICE_TEST[0], true, true); }
   else if (id === "cfg-voice"){ VOICE_MEM = e.target.checked; try { localStorage.setItem("forja:voice", e.target.checked ? "1" : "0"); } catch {} }
   else {
     CFG = { cad: $("#cfg-cad").value, descanso: $("#cfg-rest").value, extra: +$("#cfg-extra").value, inc: $("#cfg-inc").value, autoRest: $("#cfg-auto").checked, vibrar: $("#cfg-vib").checked, telaLigada: $("#cfg-awake").checked };
@@ -1770,6 +1827,7 @@ $("#cfg-card").onchange = async e => {
   }
   toast("Configuração salva.");
 };
+$("#cfg-voice-test").onclick = e => { e.preventDefault(); say(VOICE_TEST[voiceTestI++ % VOICE_TEST.length], true, true); };
 let wakeLock = null;
 async function keepAwake(on){
   try { if (on && CFG.telaLigada && navigator.wakeLock && !wakeLock && document.visibilityState === "visible"){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
