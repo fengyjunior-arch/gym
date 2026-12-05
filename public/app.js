@@ -554,11 +554,11 @@ function coachTip(){
 const dayMuscNames = d => [...new Set((d?.exercicios || []).map(e => { const m = infoOf(e).musc; return MUSC[m] || EXTRA[m]; }).filter(Boolean))];
 function renderHome(){
   const P = activePlan(), { pct } = recovery(); if (!P) return;
-  const nx = nextDayIdx(); if (state.homeDay == null || state.homeDay >= P.dias.length) state.homeDay = nx;
-  const d = P.dias[state.homeDay];
+  const nx = nextDayIdx(); if (state.homeDay != null && state.homeDay >= P.dias.length) state.homeDay = null;
+  const sel = state.homeDay ?? nx, d = P.dias[sel];
   $("#h-plan").textContent = P.nome;
-  $("#h-when").textContent = state.homeDay === nx ? "Na sequência do plano" : "Você escolheu outro dia";
-  $("#h-days").innerHTML = P.dias.map((x,i) => `<button class="chip" data-day="${i}" aria-pressed="${i===state.homeDay}">${esc(x.nome)}${i===nx?" ·  próximo":""}</button>`).join("");
+  $("#h-when").textContent = sel === nx ? "Na sequência do plano" : "Você escolheu outro dia";
+  $("#h-days").innerHTML = P.dias.map((x,i) => `<button class="chip" data-day="${i}" aria-pressed="${i===sel}">${esc(x.nome)}${i===nx?" ·  próximo":""}</button>`).join("");
   $("#h-day").textContent = d.nome; const ms = dayMuscNames(d);
   $("#h-focus").textContent = ms.length ? "Músculos: " + ms.join(" · ") : (d.foco || "");
   $("#h-warm").hidden = !d.aquecimento; $("#h-warm").innerHTML = `<b>Aquecimento</b>${esc(d.aquecimento)}`;
@@ -2258,10 +2258,10 @@ function renderToday(){
   const box = $("#today"); if (!box) return; const P = activePlan(); if (!P) return;
   const nx = nextDayIdx(), sel = state.homeDay != null && state.homeDay < P.dias.length ? state.homeDay : nx, d = P.dias[sel], goal = +normProfile(state.profile).days || 3, done = weekCount(0);
   const y = new Date(); y.setDate(y.getDate() - 1); const hy = HEALTH.dias[ymd(y)] || HEALTH.dias[ymd()];
-  const trainedToday = state.sessions.some(s => ymd(new Date(s.date)) === ymd());
+  const todayS = [...state.sessions].reverse().find(s => ymd(new Date(s.date)) === ymd()), trainedToday = !!todayS;
   const n = P.dias.length, musc = dayMuscNames(d), anim = state.twAnim || ""; state.twAnim = "";
   box.innerHTML = `<div class="tw-one${n > 1 ? " multi" : ""}" role="group" aria-label="Treinos do plano. Deslize para os lados para trocar">
-      <button class="tw-tile on${anim}" data-tw="start" aria-current="true"><small>${sel !== nx ? "Treino escolhido" : trainedToday ? "Treino de hoje feito ✓" : "Próximo treino"}${n > 1 ? ` · ${sel + 1} de ${n}` : ""}</small><b>${esc(d.nome || "Treino")}</b>${musc.length ? `<em class="tw-musc">${esc(musc.join(" · "))}</em>` : ""}<span>${trainedToday && sel === nx ? "Toque para treinar de novo" : `${d.exercicios?.length || 0} exercícios · toque para abrir`}</span></button>
+      <button class="tw-tile on${anim}" data-tw="start" aria-current="true"><small>${sel !== nx ? "Treino escolhido" : "Próximo treino"}${n > 1 ? ` · ${sel + 1} de ${n}` : ""}</small><b>${esc(d.nome || "Treino")}</b>${musc.length ? `<em class="tw-musc">${esc(musc.join(" · "))}</em>` : ""}<span>${d.exercicios?.length || 0} exercícios · ${trainedToday ? `hoje você fez ${esc(todayS.dia || "um treino")} ✓` : "toque para abrir"}</span></button>
       ${n > 1 ? `<button class="tw-arr prev" data-tstep="-1" aria-label="Treino anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="tw-arr next" data-tstep="1" aria-label="Próximo treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="tw-dots" aria-hidden="true">${P.dias.map((_, i) => `<i class="${i === sel ? "on" : ""}${i === nx ? " nx" : ""}"></i>`).join("")}</div>` : ""}</div>
     ${(() => { try { const X = xpState(); return `<button class="tw tw-lv" data-tw="xp" aria-label="Nível ${X.L}"><span class="lv-hex">${X.L}</span><span class="lv-m"><span class="lv-t"><b>${esc(X.title)}</b><em>${X.cur.toLocaleString("pt-BR")} / ${X.need.toLocaleString("pt-BR")} XP</em></span><i class="lv-bar"><i style="width:${Math.max(3, X.cur / X.need * 100).toFixed(0)}%"></i></i></span></button>`; } catch { return ""; } })()}
