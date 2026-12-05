@@ -1120,7 +1120,7 @@ const START_MSGS = ["Sem desculpa!","Desafie seu máximo!","O jogo começou!","F
 function beginWorkout(){
   if (!wk || !wk.wait) return; wk.wait = false; wk.start = Date.now(); saveDraft();
   const w = wk; window.ironmindFichas?.iniciar().then(id => { if (wk === w && !w.fk){ w.fk = id; saveDraft(); } }).catch(() => {});
-  tickPlayer(); toast(START_MSGS[Math.floor(Math.random() * START_MSGS.length)]);
+  tickPlayer();
 }
 /* contagem 3, 2, 1, VAI! grande na tela antes de o tempo começar */
 let cdRun = false;
@@ -1134,7 +1134,10 @@ function countdownStart(){
     if (wk !== w || $("#p-treino").hidden){ ov.remove(); cdRun = false; return; }
     if (n > 0){ show(n); try { tone(660, .15, .2); } catch {} try { say(ptInt(n), true); } catch {} try { if (CFG.vibrar) navigator.vibrate?.(80); } catch {} n--; setTimeout(step, 1000); }
     else { show("VAI!", true); try { tone(880, .25, .25); tone(1175, .45, .25, .28); } catch {} try { say("Vai!", true); } catch {}
-      beginWorkout(); renderPlayer(); setTimeout(() => { ov.classList.add("out"); setTimeout(() => { ov.remove(); cdRun = false; }, 300); }, 700); }
+      beginWorkout(); renderPlayer();
+      const frase = START_MSGS[Math.floor(Math.random() * START_MSGS.length)];
+      setTimeout(() => { ov.innerHTML = `<b class="cd-n cd-frase">${frase}</b>`; try { say(frase, true); } catch {}
+        setTimeout(() => { ov.classList.add("out"); setTimeout(() => { ov.remove(); cdRun = false; }, 300); }, 1600); }, 700); }
   };
   step();
 }
