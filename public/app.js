@@ -1116,10 +1116,11 @@ function startWorkout(i){
   tab("treino"); renderPlayer(); clearInterval(wkTimer); wkTimer = setInterval(tickPlayer, 200); startPlayerAnim();
 }
 /* o treino só começa a contar quando a pessoa toca em "Iniciar treino" na tela do treino */
+const START_MSGS = ["Sem desculpa!","Desafie seu máximo!","O jogo começou!","Faça acontecer!","Forje seu destino!","Conquiste o impossível!","Prove seu valor!","Glória ou nada!","Faça valer!","Seja a lenda!"];
 function beginWorkout(){
   if (!wk || !wk.wait) return; wk.wait = false; wk.start = Date.now(); saveDraft();
   const w = wk; window.ironmindFichas?.iniciar().then(id => { if (wk === w && !w.fk){ w.fk = id; saveDraft(); } }).catch(() => {});
-  tickPlayer(); toast("Treino iniciado. Bom treino!");
+  tickPlayer(); toast(START_MSGS[Math.floor(Math.random() * START_MSGS.length)]);
 }
 /* contagem 3, 2, 1, VAI! grande na tela antes de o tempo começar */
 let cdRun = false;
