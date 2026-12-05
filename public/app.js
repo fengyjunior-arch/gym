@@ -1101,17 +1101,21 @@ function tone(freq, dur, vol = .2, delay = 0){
     o.type = "sine"; o.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .05); } catch {}
 }
-function mkEx(e){ const sg = suggest(e);
+function mkEx(e, ctx){ const sg = suggest(e), prev = ctx === false ? null : prevEx(e.nome, ctx), base = prev ? Math.min(12, prev.sets.length) : nSets(e.series||"3");
   return { nome:e.nome, series:e.series||"3", reps:e.reps||"10", descanso: CFG.descanso !== "plano" ? CFG.descanso + "s" : (e.descanso||"60s"), dica:e.dica||infoOf(e).dica||"", musculo:e.musculo||infoOf(e).musc, nivel:e.nivel||infoOf(e).nivel, ss:!!e.ss, sugKg: sg ? sg.kg : "",
-    sets: Array.from({length: Math.max(1, nSets(e.series||"3") - (CICLO.reduzir !== false && cyclePhase()?.k === "mens" && nSets(e.series||"3") >= 3 ? 1 : 0))}, (_, i) => prefillSet(e.nome, i)) }; }
-/* série já vem preenchida com o que foi feito na última vez neste exercício (mesma série; se hoje tiver mais séries, repete a última) */
-function prefillSet(nome, i){ const ps = lastFor(nome)?.sets || [], p = ps[i] || ps.at(-1);
+    sets: Array.from({length: Math.max(1, base - (CICLO.reduzir !== false && cyclePhase()?.k === "mens" && base >= 3 ? 1 : 0))}, (_, i) => prefillSet(e.nome, i, prev)) }; }
+/* último registro salvo do exercício: primeiro procura no último treino salvo deste mesmo dia do plano; senão, a última vez que o exercício foi feito */
+function prevEx(nome, ctx){
+  if (ctx) for (let i = state.sessions.length-1; i >= 0; i--){ const S = state.sessions[i]; if (S.planoId === ctx.planoId && S.diaIdx === ctx.diaIdx){ const e = (S.exercicios||[]).find(x => x.nome === nome); if (e && e.sets?.length) return e; break; } }
+  const e = lastFor(nome); return e && e.sets?.length ? e : null; }
+/* série já vem com as reps/kg salvas da última vez (mesma série; se hoje tiver mais séries, repete a última) */
+function prefillSet(nome, i, prev){ const ps = (prev || lastFor(nome))?.sets || [], p = ps[i] || ps.at(-1);
   return { reps: p && +p.reps ? String(p.reps) : "", kg: p && +p.kg ? String(p.kg).replace(".", ",") : "", done:false }; }
 function startWorkout(i){
   const P = activePlan(), d = P.dias[i]; let draft = null;
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); ptNames(draft); } catch {}
   if (draft && draft.planoId === P.id && draft.diaIdx === i && Date.now() - draft.start < 6*36e5){ wk = draft; toast("Continuando o treino de onde você parou."); }
-  else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), wait:true, cur:0, list:d.exercicios.map(mkEx), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" }; saveDraft(); }
+  else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), wait:true, cur:0, list:d.exercicios.map(e => mkEx(e, { planoId:P.id, diaIdx:i })), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" }; saveDraft(); }
   state.workoutDay = i; rest = null; voiceCur = -1; keepAwake(true);
   tab("treino"); renderPlayer(); clearInterval(wkTimer); wkTimer = setInterval(tickPlayer, 200); startPlayerAnim();
 }
@@ -1949,7 +1953,7 @@ function openBusy(){
 function swapEx(name){
   const L = wk.list, ex = curEx(), x = LIBMAP.get(String(name).toLowerCase()); if (!ex || !x) return;
   const done = ex.sets.filter(s => s.done).length, left = ex.sets.length - done;
-  const nu = mkEx({ nome:x.nome, series:String(done ? Math.max(1, left) : ex.sets.length), reps:ex.reps, descanso:ex.descanso, dica:x.dica, musculo:x.musc, nivel:x.nivel });
+  const nu = mkEx({ nome:x.nome, series:String(done ? Math.max(1, left) : ex.sets.length), reps:ex.reps, descanso:ex.descanso, dica:x.dica, musculo:x.musc, nivel:x.nivel }, false);
   nu.descanso = ex.descanso; nu.ss = ex.ss;
   if (!done) L[wk.cur] = nu; else { ex.sets = ex.sets.filter(s => s.done); ex.ss = false; L.splice(wk.cur + 1, 0, nu); wk.cur++; }
   saveDraft(); closeSheet("pl-busy"); renderPlayer(); toast(`Trocado por ${x.nome}.`);
