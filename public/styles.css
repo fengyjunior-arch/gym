@@ -746,3 +746,12 @@ html,body{overscroll-behavior-y:none}
 .dz2 .dz-opt{flex-direction:row;text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg);font-family:var(--body)}
 .dz2 .dz-opt small{color:var(--muted);font-size:12px}
 .dz2 .dz-opt input{accent-color:var(--accent)}
+
+/* frases do treino no estilo da contagem */
+.cd-msg{cursor:pointer}
+.cd-box{display:grid;justify-items:center;gap:14px;max-width:100%;padding:0 10px;box-sizing:border-box}
+.cd-msg .cd-n.cd-frase{font-size:min(16vw,96px)}
+.cd-sub{margin:0;font-family:var(--display);font-weight:700;font-size:min(6vw,26px);line-height:1.15;color:#fff;text-align:center;text-transform:uppercase;letter-spacing:.4px;opacity:.92;animation:cdSub .5s .15s ease-out both}
+@keyframes cdSub{0%{transform:translateY(12px);opacity:0}100%{transform:none;opacity:.92}}
+@media (prefers-reduced-motion:reduce){.cd-sub{animation:none}}
+.pl-ico.sm.off{opacity:.4}

@@ -845,6 +845,7 @@ function tab(name, sec){
   const navName = name === "treino" ? "inicio" : name;
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === navName));
   PANELS.forEach(n => $("#p-"+n).hidden = n !== name);
+  if (name !== "treino" && wk) try { cadStop(); } catch {}
   document.body.classList.toggle("playing", name === "treino"); document.body.classList.toggle("on-inicio", name === "inicio");
   if (name === "inicio") renderHome();
   if (name === "progresso" || name === "comunidade" || name === "perfil") renderProgress();
@@ -1114,7 +1115,7 @@ function prefillSet(nome, i, prev){ const ps = (prev || lastFor(nome))?.sets || 
 function startWorkout(i){
   const P = activePlan(), d = P.dias[i]; let draft = null;
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); ptNames(draft); } catch {}
-  if (draft && draft.planoId === P.id && draft.diaIdx === i && Date.now() - draft.start < 6*36e5){ wk = draft; toast("Continuando o treino de onde você parou."); }
+  if (draft && draft.planoId === P.id && draft.diaIdx === i && Date.now() - draft.start < 6*36e5){ wk = draft; setTimeout(() => bigMsg("Bora continuar!", "Continuando o treino de onde você parou"), 400); }
   else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), wait:true, cur:0, list:d.exercicios.map(e => mkEx(e, { planoId:P.id, diaIdx:i })), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" }; saveDraft(); }
   state.workoutDay = i; rest = null; voiceCur = -1; keepAwake(true);
   tab("treino"); renderPlayer(); clearInterval(wkTimer); wkTimer = setInterval(tickPlayer, 200); startPlayerAnim();
@@ -1147,6 +1148,21 @@ function countdownStart(){
   };
   step();
 }
+/* frases durante o treino no mesmo estilo da contagem 3, 2, 1 (tela escura, letras grandes em laranja) */
+const bigQ = []; let bigOn = false;
+function bigMsg(title, sub){ bigQ.push([title, sub || ""]); if (!bigOn) bigNext(); }
+function bigNext(){
+  const it = bigQ.shift(); if (!it){ bigOn = false; return; } bigOn = true;
+  if (cdRun){ bigQ.unshift(it); setTimeout(bigNext, 300); return; }
+  if ($("#p-treino").hidden){ toast(it[1] ? `${it[0]} ${it[1]}` : it[0]); setTimeout(bigNext, 300); return; }
+  const ov = document.createElement("div"); ov.className = "cd-ov cd-msg"; ov.setAttribute("role", "status"); ov.setAttribute("aria-live", "assertive");
+  ov.innerHTML = `<div class="cd-box"><b class="cd-n cd-frase">${esc(it[0]).split(" ").map(w => `<span style="display:inline-block;white-space:nowrap">${w}</span>`).join(" ")}</b>${it[1] ? `<p class="cd-sub">${esc(it[1])}</p>` : ""}</div>`;
+  document.body.appendChild(ov);
+  { const el = ov.querySelector(".cd-n"), maxW = innerWidth - 36; let fs = parseFloat(getComputedStyle(el).fontSize);
+    for (let k = 0; k < 40 && ([...el.children].some(c => c.offsetWidth > maxW) || el.offsetHeight > innerHeight * .45); k++){ fs *= .93; el.style.fontSize = fs + "px"; } }
+  let done = false; const close = () => { if (done) return; done = true; clearTimeout(h); ov.classList.add("out"); setTimeout(() => { ov.remove(); bigNext(); }, 300); };
+  const h = setTimeout(close, 2200); ov.onclick = close;
+}
 function stopPlayer(){ cadStop(); clearInterval(wkTimer); cancelAnimationFrame(plRAF); rest = null; try { speechSynthesis.cancel(); } catch {} keepAwake(false); }
 function curEx(){ return wk?.list[wk.cur]; }
 function startPlayerAnim(){
@@ -1172,7 +1188,7 @@ function tickPlayer(){
   $("#pl-bar").style.width = `${Math.max(0, Math.min(100, 100 * left / rest.total))}%`;
   if (left === 10 && rest.total > 15 && !rest.beeped[10]){ rest.beeped[10] = 1; say("Faltam dez segundos. Prepara."); }
   if (left <= 3 && left > 0 && !rest.beeped[left]){ rest.beeped[left] = 1; tone(660, .15, .18); say(ptInt(left), true); }
-  if (left <= 0){ rest = null; $("#pl-rest").hidden = true; tone(880, .25, .25); tone(1175, .45, .25, .28); voiceCur = wk.cur; say("Vai! " + exSay(curEx()), true);
+  if (left <= 0){ rest = null; $("#pl-rest").hidden = true; tone(880, .25, .25); tone(1175, .45, .25, .28); goSay("Vai! "); cadBtn();
     try { if (CFG.vibrar) navigator.vibrate?.([200,100,200]); } catch {}
     const go = $("#pl-go"); go.hidden = false; clearTimeout(go._h); go._h = setTimeout(() => go.hidden = true, 1400); }
 }
@@ -1187,8 +1203,8 @@ function placeRest(){
 addEventListener("resize", placeRest);
 function startRest(sec){
   const ex = curEx(), nextSet = ex?.sets.findIndex(s => !s.done);
-  rest = { end: Date.now() + sec*1000, total: sec, beeped:{} };
-  $("#pl-next").textContent = nextSet >= 0 ? `Próximo: série ${nextSet+1} de ${ex.nome}` : (() => { const n = wk.list.find(e => e.sets.some(s => !s.done)); return n ? `Próximo: ${n.nome}` : ""; })();
+  cadStop(); rest = { end: Date.now() + sec*1000, total: sec, beeped:{} }; cadBtn();
+  $("#pl-next").textContent = nextSet >= 0 ? `Próximo: série ${nextSet+1} de ${ex.nome}` : (() => { const n = wk.list[nextExIdx()]; return n ? `Próximo: ${n.nome}` : ""; })();
   $("#pl-rest").hidden = false; placeRest(); $("#pl-go").hidden = true; tickPlayer();
   say(`Descanse ${secSay(sec)}. ${nextSet >= 0 ? `Depois, ${ordF(nextSet)} série de ${ex.nome}.` : $("#pl-next").textContent.replace("Próximo:", "Depois, vem").replace(/\d+/g, m => ptInt(+m))}`, true);
 }
@@ -1231,7 +1247,7 @@ function renderPlayer(){
   notesBtn(); $("#pl-notes-ex").textContent = ex.nome;
   const lastNote = (() => { for (let k = state.sessions.length-1; k >= 0; k--){ const e = state.sessions[k].exercicios.find(x => x.nome === ex.nome && x.nota); if (e) return [state.sessions[k].date, e.nota]; } return null; })();
   $("#pl-ex-last").textContent = lastNote ? `Nota de ${new Date(lastNote[0]).toLocaleDateString("pt-BR", { day:"numeric", month:"short" })}: ${lastNote[1]}` : "";
-  voiceExChange();
+  cadBtn(); voiceExChange();
 }
 /* nome do exercício sempre em uma linha: diminui a letra até caber (mínimo 16 px), depois corta com "…" */
 function fitName(){
@@ -1247,10 +1263,23 @@ function mainAction(){
   if (wk.wait){ countdownStart(); return; }
   const i = ex.sets.findIndex(s => !s.done);
   if (i >= 0){ registerSet(i); return; }
-  const next = wk.list.findIndex((e,j) => j > wk.cur && e.sets.some(s => !s.done));
-  const any = wk.list.findIndex(e => e.sets.some(s => !s.done));
-  if (next >= 0) wk.cur = next; else if (any >= 0) wk.cur = any; else { openEnd(); return; }
+  const next = nextExIdx();
+  if (next >= 0) wk.cur = next; else { openEnd(); return; }
   saveDraft(); renderPlayer(); $("#p-treino").scrollTo({ top:0, behavior:"smooth" });
+}
+/* próximo exercício: se um exercício anterior do mesmo músculo foi pulado (nenhuma série feita), ele vem antes */
+function nextExIdx(){
+  if (!wk) return -1; const L = wk.list, open = j => L[j]?.sets.some(s => !s.done), mu = e => e ? (e.musculo || infoOf(e).musc || "") : "";
+  let c = L.findIndex((e, j) => j > wk.cur && open(j)); if (c < 0) c = L.findIndex((e, j) => open(j)); if (c < 0) return -1;
+  const skipped = j => j !== wk.cur && j !== c && L[j].sets.length && !L[j].sets.some(s => s.done);
+  for (const m of [mu(L[wk.cur]), mu(L[c])]) if (m){ const k = L.findIndex((e, j) => j < Math.max(c, wk.cur) && skipped(j) && mu(e) === m); if (k >= 0) return k; }
+  return c;
+}
+/* fala ao acabar o descanso: se o exercício atual já terminou, anuncia o próximo */
+function goSay(prefix){
+  const ex = curEx(); voiceCur = wk.cur;
+  if (ex && ex.sets.length && ex.sets.every(s => s.done)){ const n = nextExIdx(); if (n >= 0){ wk.annNext = n; say(prefix + "Próximo exercício: " + exSay(wk.list[n]), true); return; } }
+  say(prefix + exSay(ex), true);
 }
 function ssGroup(i){ const L = wk.list; let a = i, b = i; while (a > 0 && L[a-1].ss) a--; while (b < L.length-1 && L[b].ss) b++; return [a, b]; }
 function registerSet(i){
@@ -1262,7 +1291,7 @@ function registerSet(i){
     s.done = true; s.t = Date.now(); const prMsg = checkPR(ex, s);
     const allDone = wk.list.every(e => e.sets.every(x => x.done)), [g0, g1] = ssGroup(wk.cur), open = j => wk.list[j]?.sets.some(x => !x.done);
     if (allDone) tone(988, .5, .25);
-    else if (g1 > g0 && wk.cur < g1 && open(wk.cur + 1)){ wk.cur++; toast(`${prMsg ? prMsg + " " : ""}Superset: agora ${wk.list[wk.cur].nome}, sem descanso.`); }
+    else if (g1 > g0 && wk.cur < g1 && open(wk.cur + 1)){ wk.cur++; bigMsg("Superset!", `Agora ${wk.list[wk.cur].nome}, sem descanso`); }
     else if (g1 > g0){ let j = g0; while (j <= g1 && !open(j)) j++; const secs = restSecs(wk.list[g1].descanso || ex.descanso) + (j > g1 ? +CFG.extra || 0 : 0); if (j <= g1) wk.cur = j; if (CFG.autoRest) startRest(secs); }
     else if (CFG.autoRest) startRest(restSecs(ex.descanso) + (ex.sets.every(x => x.done) ? +CFG.extra || 0 : 0));
     saveDraft(); renderPlayer();
@@ -1343,7 +1372,7 @@ $("#pl-plus").onclick = () => { if (rest){ rest.end += 15000; rest.total += 15; 
 function notesBtn(){ const has = !!(curEx()?.nota || "").trim(), b = $("#pl-notes-btn"); b.classList.toggle("has", has); b.setAttribute("aria-label", has ? "Notas (este exercício tem nota)" : "Notas"); }
 $("#pl-notes-btn").onclick = () => { if (!curEx()) return; openSheet("pl-notes-dlg"); setTimeout(() => { const t = $("#pl-ex-note"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 50); };
 $("#pl-ex-note").oninput = e => { const ex = curEx(); if (!ex) return; ex.nota = e.target.value; notesBtn(); clearTimeout(e.target._t); e.target._t = setTimeout(saveDraft, 400); };
-$("#pl-skip").onclick = () => { rest = null; $("#pl-rest").hidden = true; voiceCur = wk.cur; say(exSay(curEx()), true); };
+$("#pl-skip").onclick = () => { rest = null; $("#pl-rest").hidden = true; goSay(""); cadBtn(); };
 $("#pl-tip").onclick = () => { const b = $("#pl-tipbox"); b.hidden = !b.hidden; $("#pl-tip").setAttribute("aria-expanded", !b.hidden); };
 $("#pl-howto").onclick = () => { const ex = curEx(); if (ex) openHow(ex.nome); };
 $("#pl-edit-btn").onclick = () => { renderEdit(); openSheet("pl-edit"); };
@@ -1452,10 +1481,10 @@ function checkPR(ex, set){
   const tKg = Math.max(0, ...today.map(x => parseFloat(String(x.kg).replace(",", ".")) || 0)), tRm = Math.max(0, ...today.map(x => e1rm(x.kg, x.reps)));
   wk.prs = wk.prs || [];
   if (kg > hist.kg && kg > tKg){ wk.prs = wk.prs.filter(p => !(p.nome === ex.nome && p.tipo === "carga")); wk.prs.push({ nome:ex.nome, tipo:"carga", valor:kg });
-    tone(1320, .18, .22); tone(1568, .3, .22, .18); const m = `Novo recorde de carga! ${ex.nome}: ${String(kg).replace(".",",")} kg.`; toast(m); return m; }
+    tone(1320, .18, .22); tone(1568, .3, .22, .18); const m = `Novo recorde de carga! ${ex.nome}: ${String(kg).replace(".",",")} kg.`; bigMsg("Novo recorde!", `${ex.nome}: ${String(kg).replace(".",",")} kg`); return m; }
   const rm = e1rm(kg, reps);
   if (rm > hist.rm * 1.005 && rm > tRm){ wk.prs = wk.prs.filter(p => !(p.nome === ex.nome && p.tipo === "1rm")); wk.prs.push({ nome:ex.nome, tipo:"1rm", valor:Math.round(rm*10)/10 });
-    tone(1320, .18, .2); const m = `Recorde de força! ${ex.nome}: ${reps} × ${String(kg).replace(".",",")} kg (1RM ≈ ${Math.round(rm)} kg).`; toast(m); return m; }
+    tone(1320, .18, .2); const m = `Recorde de força! ${ex.nome}: ${reps} × ${String(kg).replace(".",",")} kg (1RM ≈ ${Math.round(rm)} kg).`; bigMsg("Recorde de força!", `${ex.nome}: ${reps} × ${String(kg).replace(".",",")} kg (1RM ≈ ${Math.round(rm)} kg)`); return m; }
   return "";
 }
 function renderRM(){
@@ -1723,7 +1752,7 @@ function exSay(ex){
   const serie = ex.sets.length === 1 ? "Série única" : i === ex.sets.length - 1 && i > 0 ? "Última série" : `${ordF(i)[0].toUpperCase() + ordF(i).slice(1)} série de ${ptF(ex.sets.length)}`;
   return `${ex.nome}. ${serie}: ${ptF(r)} ${r === 1 ? "repetição" : "repetições"}${kg ? `, com ${numSay(kg)} quilos` : ""}.${p && p.kg && String(p.kg) !== String(kg) ? ` Na última vez, foram ${ptF(parseInt(p.reps) || 0)} com ${numSay(p.kg)}.` : ""}`;
 }
-function voiceExChange(){ if (!wk) return; if (wk.cur !== voiceCur){ voiceCur = wk.cur; if (!rest) say(exSay(curEx()), true); } }
+function voiceExChange(){ if (!wk) return; if (wk.cur !== voiceCur){ voiceCur = wk.cur; const ann = wk.annNext === wk.cur; wk.annNext = -1; if (!rest && !ann) say(exSay(curEx()), true); } }
 
 /* ---------- desafios ---------- */
 const CH_MET = {
@@ -2155,9 +2184,18 @@ Diga se a previsão é realista e o que fazer nas próximas semanas para chegar 
 
 /* ---------- timer de cadência ---------- */
 let cad = null;
+/* a cadência só funciona com o exercício em execução: treino iniciado, sem descanso e com série por fazer */
+function cadWhy(){ const ex = curEx();
+  if (!wk || $("#p-treino").hidden) return "Abra o treino para usar a cadência.";
+  if (wk.wait) return "Toque em Iniciar treino primeiro. A cadência liga durante a série.";
+  if (rest) return "Agora é descanso. A cadência liga quando você voltar para a série.";
+  if (!ex || !ex.sets.some(s => !s.done)) return "Todas as séries deste exercício já foram feitas.";
+  return ""; }
+function cadBtn(){ const b = $("#pl-cad"); if (b) b.classList.toggle("off", !!cadWhy()); }
 function cadStop(msg){ if (!cad) return; clearInterval(cad.t); cad = null; $("#cad-ov").hidden = true; $("#pl-cad").setAttribute("aria-pressed", "false"); if (msg) toast(msg); }
 function cadStart(){
   unlockAudio(); const ex = curEx(); if (!ex) return;
+  { const why = cadWhy(); if (why){ toast(why); return; } }
   const [dn, ps, up] = String(CFG.cad || "3-0-1").split("-").map(Number), per = dn + ps + up, i = ex.sets.findIndex(x => !x.done);
   const rI = i >= 0 ? $(`#pl-rows input[data-s="${i}"][data-f="reps"]`) : null, reps = parseInt(rI?.value || rI?.placeholder) || topReps(ex.reps);
   cad = { t0: performance.now() + 2000, dn, ps, up, per, reps, last: "" };
