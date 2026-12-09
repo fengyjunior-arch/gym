@@ -16,7 +16,7 @@
 <link href="icons/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&amp;family=Manrope:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=icone001" rel="stylesheet"/>
+<link href="styles.css?v=fim001" rel="stylesheet"/>
 </head>
 <body>
 <div class="auth" hidden="" id="auth">
@@ -495,15 +495,19 @@
 <div class="ans" id="pl-coach-ans" style="white-space:pre-wrap"></div>
 </div>
 </div>
-<div aria-labelledby="pl-end-t" aria-modal="true" class="how" hidden="" id="pl-end" role="dialog">
-<div class="how-back" data-close="pl-end"></div>
-<div class="how-sheet">
-<h2 id="pl-end-t">Concluir treino</h2>
-<div class="dstats" id="pl-sum"></div>
+<div aria-labelledby="pl-end-t" aria-modal="true" class="fim" hidden="" id="pl-end" role="dialog">
+<div class="fim-in">
+<div aria-hidden="true" class="fim-hero"><div class="fim-sparks" id="fim-sparks"></div><div class="fim-ring"></div><svg class="fim-badge" viewBox="0 0 100 100"><polygon fill="#ff7a3a" points="50,4 90,27 90,73 50,96 10,73 10,27"></polygon><polygon fill="#1a1410" points="50,14 81,32 81,68 50,86 19,68 19,32"></polygon><path d="M33 51 l11 11 l23 -25" fill="none" stroke="#ff7a3a" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"></path></svg></div>
+<div class="fim-up" style="animation-delay:.35s;text-align:center"><p class="fim-kick" id="fim-kick">Treino concluído</p><h2 id="pl-end-t">Treino</h2></div>
+<div class="fim-up" style="animation-delay:.6s"><div class="fim-frase"><b id="fim-frase"></b><span id="fim-semana"></span></div></div>
+<div class="fim-up fim-stats" id="pl-sum" style="animation-delay:.8s"></div>
+<div class="fim-up fim-xp" id="fim-xp" style="animation-delay:1s"></div>
+<div class="fim-recs" id="fim-recs"></div>
+<div class="fim-up" id="fim-exs" style="animation-delay:1.6s"></div>
 <div class="block" hidden="" id="pl-fin"></div>
-<label for="pl-notes">Como foi o treino?<textarea id="pl-notes" placeholder="Ex.: dormi mal, ombro um pouco dolorido"></textarea></label>
-<button class="btn primary" id="pl-save">Salvar treino</button>
-<div class="row between"><button class="btn sm" data-close="pl-end">Continuar treinando</button><button class="btn sm danger" id="pl-discard">Descartar treino</button></div>
+<label class="fim-up" for="pl-notes" style="animation-delay:1.8s">Como foi o treino?<textarea id="pl-notes" placeholder="Ex.: dormi mal, ombro um pouco dolorido"></textarea></label>
+<div class="fim-up fim-acts" style="animation-delay:1.9s"><button class="btn primary" id="pl-save">Salvar treino</button>
+<div class="fim-two"><button class="btn" data-close="pl-end">Continuar treinando</button><button class="btn danger" id="pl-discard">Descartar treino</button></div></div>
 </div>
 </div>
 <div aria-labelledby="how-title" aria-modal="true" class="how" hidden="" id="how" role="dialog">
@@ -523,7 +527,7 @@
 <div class="toast" hidden="" id="toast"></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=icone001"></script>
-<script src="shim.js?v=icone001"></script>
+<script src="config.js?v=fim001"></script>
+<script src="shim.js?v=fim001"></script>
 </body>
 </html>

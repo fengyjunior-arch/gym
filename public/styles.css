@@ -763,3 +763,54 @@ html,body{overscroll-behavior-y:none}
 .ic-btn[aria-expanded="true"]{color:var(--accent);border-color:var(--accent)}
 .ic-btn.del{color:#ff8787;border-color:rgba(255,135,135,.5)}
 .ic-btn:disabled{opacity:.35;cursor:default}
+
+/* tela de fim de treino */
+.fim{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(120% 50% at 50% 0%,#2a1609 0%,#0b0c10 60%) #0b0c10;color:#f4f4f5}
+.fim-in{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.fim-hero{position:relative;height:180px;display:flex;align-items:center;justify-content:center}
+.fim-badge{width:140px;height:140px;position:relative}
+.fim-ring{position:absolute;width:140px;height:140px;border-radius:50%;border:3px solid #ff7a3a;opacity:0}
+.fim-sparks{position:absolute;inset:0;pointer-events:none}
+.fim-sparks i{position:absolute;bottom:0;border-radius:50%;background:#ff7a3a;opacity:0}
+.fim-kick{margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:2px;color:#ffb48a;text-transform:uppercase}
+.fim h2{font-family:var(--display);font-weight:800;font-size:42px;line-height:1;text-transform:uppercase;margin:0}
+.fim h3{font-family:var(--display);font-weight:700;font-size:20px;text-transform:uppercase;margin:0 0 8px}
+.fim-frase{background:#16120f;border:1px solid #3a2414;border-radius:18px;padding:16px 18px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.fim-frase b{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.05;text-transform:uppercase;color:#ff7a3a}
+.fim-frase span{font-size:14px;color:#c9c9cf}
+.fim-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fim-stats div{background:#15161b;border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.fim-stats span{font-size:12px;color:#a1a1aa;text-transform:uppercase;letter-spacing:1px}
+.fim-stats b{font-family:var(--display);font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.fim-stats i,.fim-xp i{font-style:normal}
+.fim-stats .hot b{color:#ff7a3a}
+.fim-xp-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.fim-xp-h b{font-family:var(--display);font-weight:700;font-size:18px;text-transform:uppercase}
+.fim-xp-h span{font-size:14px;font-weight:700;color:#ff7a3a;white-space:nowrap}
+.fim-bar{height:12px;border-radius:99px;background:#24252c;overflow:hidden}
+.fim-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff7a3a,#ffb48a);transition:width 1.4s cubic-bezier(.3,.8,.3,1)}
+.fim-lvup{margin:8px 0 0;font-weight:700;color:#ffb48a}
+.fim-recs{display:flex;flex-direction:column;gap:8px}.fim-recs:empty{display:none}
+.fim-rec{display:flex;align-items:center;gap:12px;background:#1e140d;border:1px solid #5a3015;border-radius:14px;padding:12px 14px}
+.fim-rec svg{width:26px;height:26px;flex:none;fill:none;stroke:#ff7a3a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fim-rec div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fim-rec span{font-size:13px;color:#ffb48a}
+.fim-list{background:#15161b;border-radius:16px;padding:4px 16px}
+.fim-list div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #24252c;font-size:14px}
+.fim-list div:last-child{border-bottom:0}
+.fim-list em{font-style:normal;color:#a1a1aa;white-space:nowrap}
+.fim label{display:flex;flex-direction:column;gap:6px;color:#c9c9cf}
+.fim-acts{display:flex;flex-direction:column;gap:10px}
+.fim-acts #pl-save{height:56px;font-family:var(--display);font-weight:800;font-size:22px;text-transform:uppercase}
+.fim-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (prefers-reduced-motion:no-preference){
+.fim.run .fim-badge{animation:fimPop .8s cubic-bezier(.2,.9,.3,1.2) both}
+.fim.run .fim-ring{animation:fimRing 1.6s ease-out .3s 2 both}
+.fim.run .fim-up{animation:fimUp .6s ease-out both}
+.fim.run .fim-sparks i{animation:fimSpark 2.4s ease-out both}
+.fim.run .fim-frase{animation:fimGlow 2.2s ease-in-out 1.2s 3}
+@keyframes fimPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes fimRing{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+@keyframes fimUp{0%{transform:translateY(18px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes fimSpark{0%{transform:translateY(0) scale(1);opacity:0}15%{opacity:1}100%{transform:translateY(-210px) scale(.3);opacity:0}}
+@keyframes fimGlow{0%,100%{box-shadow:0 0 0 rgba(255,122,58,0)}50%{box-shadow:0 0 34px rgba(255,122,58,.45)}}}

@@ -1309,12 +1309,36 @@ function sessionFromWk(){
   const ex = wk.list.map(e => ({ nome:e.nome, musculo:infoOf(e).musc, ...(e.nota && e.nota.trim() ? { nota:e.nota.trim().slice(0, 300) } : {}), sets:e.sets.filter(s => s.done).map(s => ({ kg: parseFloat(String(s.kg).replace(",", ".")) || 0, reps: parseInt(s.reps) || 0 })) })).filter(e => e.sets.length);
   return { date:new Date().toISOString(), planoId:wk.planoId, diaIdx:wk.diaIdx, dia:wk.dia, exercicios:ex, notas:$("#pl-notes").value.trim(), prs: wk.prs || [], dur: Math.max(1, Math.min(300, Math.round((Date.now() - wk.start)/6e4))) };
 }
+/* tela de fim de treino: resumo com animação (selo, faíscas, números contando, barra de XP, recordes) */
+const FIM_FRASES = ["Mais forte que ontem!","O ferro não mente!","Disciplina vence talento!","Missão cumprida!","Mais um tijolo na sua forja!","Constância é o seu superpoder!","Você apareceu. Isso é tudo!","Treino pago, corpo grato!"];
+let fimTimer = null;
 function openEnd(){
-  const s = sessionFromWk(), sets = s.exercicios.reduce((a,e) => a + e.sets.length, 0);
-  $("#pl-sum").innerHTML = `<div><b>${s.dur} min</b><span>Duração</span></div><div><b>${sets}</b><span>Séries feitas</span></div><div><b>${Math.round(sessVol(s)).toLocaleString("pt-BR")} kg</b><span>Volume</span></div>`;
+  const s = sessionFromWk(), sets = s.exercicios.reduce((a,e) => a + e.sets.length, 0), pend = wk.list.some(e => e.sets.some(x => !x.done));
+  const vol = Math.round(sessVol(s)), prs = (wk.prs || []).length;
+  $("#fim-kick").textContent = pend ? "Resumo do treino" : "Treino concluído"; $("#pl-end-t").textContent = wk.dia || "Treino";
+  $("#fim-frase").textContent = sets ? FIM_FRASES[Math.floor(Math.random() * FIM_FRASES.length)] : "Registre ao menos uma série";
+  const nWk = weekCount(0) + (sets ? 1 : 0); $("#fim-semana").textContent = sets ? (nWk === 1 ? "Primeiro treino da semana. Bom começo!" : `Este é o seu ${nWk}º treino nesta semana. Continue assim.`) : "Volte ao treino e marque as séries que você fez.";
+  const tile = (k, lab, suf, cls) => `<div class="${cls || ""}"><span>${lab}</span><b><i data-n="${k}">0</i>${suf}</b></div>`;
+  $("#pl-sum").innerHTML = tile(s.dur, "Duração", " min") + tile(sets, "Séries", "") + tile(vol, "Volume", " kg") + tile(prs, "Recordes", "", "hot");
+  let xb = null, xa = null; if (sets){ xb = xpState(); state.sessions.push(s); try { xa = xpState(); } finally { state.sessions.pop(); } }
+  const gain = xa ? xa.xp - xb.xp : 0, pctB = xb ? Math.round(100 * xb.cur / xb.need) : 0, up = xa && xa.L > xb.L, pctA = xa ? Math.round(100 * xa.cur / xa.need) : 0;
+  $("#fim-xp").hidden = !sets;
+  $("#fim-xp").innerHTML = xa ? `<div class="fim-xp-h"><b>Nível ${xa.L} · ${esc(xa.title)}</b><span>+<i data-n="${gain}">0</i> XP</span></div><div class="fim-bar"><i style="width:${up ? 0 : pctB}%" data-to="${pctA}"></i></div>${up ? `<p class="fim-lvup">Você subiu para o nível ${xa.L}! ⭐</p>` : ""}` : "";
+  $("#fim-recs").innerHTML = prs ? `<h3 class="fim-up" style="animation-delay:1.2s">Recordes de hoje</h3>` + wk.prs.map((p, i) => `<div class="fim-up fim-rec" style="animation-delay:${(1.35 + i * .2).toFixed(2)}s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>${esc(p.nome)}</b><span>${p.tipo === "carga" ? `Novo recorde de carga: ${String(p.valor).replace(".", ",")} kg` : `Recorde de força: 1RM ≈ ${Math.round(p.valor)} kg`}</span></div></div>`).join("") : "";
+  $("#fim-exs").innerHTML = s.exercicios.length ? `<h3>Exercícios</h3><div class="fim-list">${s.exercicios.map(e => { const mx = Math.max(0, ...e.sets.map(x => x.kg)); return `<div><span>${esc(e.nome)}</span><em>${e.sets.length} ${e.sets.length > 1 ? "séries" : "série"}${mx ? ` · ${String(mx).replace(".", ",")} kg` : ""}</em></div>`; }).join("")}</div>` : "";
   $("#pl-fin").hidden = !wk.finalizacao; $("#pl-fin").innerHTML = `<b>Antes de ir</b>${esc(wk.finalizacao)}`;
   $("#pl-save").disabled = !sets; $("#pl-save").textContent = sets ? "Salvar treino" : "Registre ao menos uma série";
-  $("#pl-discard").textContent = "Descartar treino"; openSheet("pl-end");
+  $("#pl-discard").textContent = "Descartar treino";
+  $("#fim-sparks").innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="left:${8 + i * 7.5}%;animation-delay:${(.2 + (i * .37) % 1.4).toFixed(2)}s;width:${4 + (i % 3) * 2}px;height:${4 + (i % 3) * 2}px"></i>`).join("");
+  const el = $("#pl-end"); el.hidden = false; el.scrollTop = 0; el.classList.remove("run"); void el.offsetWidth; el.classList.add("run");
+  if (sets){ try { tone(988, .3, .2); tone(1318, .45, .2, .2); } catch {} }
+  /* números contam do zero e a barra de XP enche */
+  clearInterval(fimTimer); const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now() + (reduce ? -9e9 : 700);
+  const nums = [...el.querySelectorAll("[data-n]")], bar = el.querySelector(".fim-bar i");
+  const step = () => { const t = Math.max(0, Math.min(1, (performance.now() - t0) / 1400)), e = 1 - Math.pow(1 - t, 3);
+    nums.forEach(n => n.textContent = Math.round(+n.dataset.n * e).toLocaleString("pt-BR"));
+    if (t >= 1){ clearInterval(fimTimer); if (bar) bar.style.width = bar.dataset.to + "%"; } };
+  step(); fimTimer = setInterval(step, 40); if (bar) setTimeout(() => { bar.style.width = bar.dataset.to + "%"; }, reduce ? 0 : 900);
 }
 function exitPlayer(){ stopPlayer(); wk = null; ["pl-end","pl-edit","pl-coach"].forEach(closeSheet); state.homeDay = null; }
 $("#pl-main").onclick = mainAction;
