@@ -755,3 +755,11 @@ html,body{overscroll-behavior-y:none}
 @keyframes cdSub{0%{transform:translateY(12px);opacity:0}100%{transform:none;opacity:.92}}
 @media (prefers-reduced-motion:reduce){.cd-sub{animation:none}}
 .pl-ico.sm.off{opacity:.4}
+
+/* plano: Trocar, Subir e Remover como botões de ícone na mesma linha */
+.ic-row{display:inline-flex;gap:8px;flex-wrap:nowrap}
+.ic-btn{width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--fg);cursor:pointer}
+.ic-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic-btn[aria-expanded="true"]{color:var(--accent);border-color:var(--accent)}
+.ic-btn.del{color:#ff8787;border-color:rgba(255,135,135,.5)}
+.ic-btn:disabled{opacity:.35;cursor:default}
