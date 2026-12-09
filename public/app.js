@@ -605,7 +605,8 @@ function renderRoutines(){
   $("#r-foco").innerHTML = fz ? `<b>Foco do treino:</b> ${fz}` : d.foco ? `<b>Foco do treino:</b> ${esc(d.foco)}` : `<span class="note">Adicione exercícios para ver o foco deste treino.</span>`;
   $("#r-day-tools").innerHTML = P.dias.length > 1 ? `<button class="mini rem" data-day-del="${state.rDay}">${dayDelArm === state.rDay ? "Toque de novo para excluir" : "Excluir este treino"}</button>` : "";
   const { pct } = recovery();
-  $("#r-list").innerHTML = d.exercicios.map((e,i) => exRow(e, pct, { edit:true, key:i })).join("") || `<p class="note">Sem exercícios. Toque em “Adicionar exercício”.</p>`;
+  /* superset também pode ser marcada no plano: já vem ligada ao iniciar o treino */
+  $("#r-list").innerHTML = d.exercicios.map((e,i) => exRow(e, pct, { edit:true, key:i }) + (i < d.exercicios.length - 1 ? `<button class="ss-link" data-act="ss" data-k="${i}" aria-pressed="${!!e.ss}">${e.ss ? "🔗 Superset com o próximo (toque para desfazer)" : "+ Fazer superset com o próximo"}</button>` : "")).join("") || `<p class="note">Sem exercícios. Toque em “Adicionar exercício”.</p>`;
   $("#r-notes").textContent = P.observacoes || "";
 }
 let libShow = 30, libSig = "";
@@ -947,7 +948,10 @@ $("#r-list").onclick = async e => {
   if (act === "pick"){ const x = LIBMAP.get(b.dataset.n.toLowerCase()); Object.assign(d.exercicios[i], { nome:x.nome, dica:x.dica, musculo:x.musc, nivel:x.nivel }); }
   if (act === "up" && i > 0) [d.exercicios[i-1], d.exercicios[i]] = [d.exercicios[i], d.exercicios[i-1]];
   if (act === "del") d.exercicios.splice(i, 1);
+  if (act === "ss" && d.exercicios[i]) d.exercicios[i].ss = !d.exercicios[i].ss;
+  if (d.exercicios.length) d.exercicios.at(-1).ss = false;
   await savePlans(); renderRoutines(); if (act === "pick") toast("Exercício trocado.");
+  if (act === "ss") toast(d.exercicios[i].ss ? `Superset: ${d.exercicios[i].nome} + ${d.exercicios[i+1].nome}.` : "Superset desfeita.");
 };
 
 /* biblioteca */
