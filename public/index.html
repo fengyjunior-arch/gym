@@ -16,7 +16,7 @@
 <link href="icons/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&amp;family=Manrope:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=fundo001" rel="stylesheet"/>
+<link href="styles.css?v=share002" rel="stylesheet"/>
 </head>
 <body>
 <div class="auth" hidden="" id="auth">
@@ -507,8 +507,17 @@
 <div class="fim-up" id="fim-exs" style="animation-delay:1.6s"></div>
 <div class="block" hidden="" id="pl-fin"></div>
 <label class="fim-up" for="pl-notes" style="animation-delay:1.8s">Como foi o treino?<textarea id="pl-notes" placeholder="Ex.: dormi mal, ombro um pouco dolorido"></textarea></label>
-<div class="fim-up fim-acts" style="animation-delay:1.9s"><button class="btn primary" id="pl-save">Salvar treino</button>
+<div class="fim-up fim-acts" style="animation-delay:1.9s"><button class="btn fim-share-btn" hidden="" id="fim-share-btn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Compartilhar resultado</button><button class="btn primary" id="pl-save">Salvar treino</button>
 <div class="fim-two"><button class="btn" data-close="pl-end">Continuar treinando</button><button class="btn danger" id="pl-discard">Descartar treino</button></div></div>
+</div>
+</div>
+<div aria-label="Compartilhar resultado" aria-modal="true" class="fsh" hidden="" id="fim-share" role="dialog">
+<div class="fsh-in">
+<div class="fsh-top"><h3>Compartilhar resultado</h3><button class="btn sm" id="fsh-close">Fechar</button></div>
+<div class="fsh-pic"><img alt="Imagem do resumo do treino" id="fsh-img"/><p id="fsh-wait">Criando a imagem…</p></div>
+<p class="fsh-tip" id="fsh-tip"></p>
+<button class="btn primary" id="fsh-go">Compartilhar</button>
+<button class="btn" id="fsh-dl">Baixar imagem</button>
 </div>
 </div>
 <div aria-labelledby="how-title" aria-modal="true" class="how" hidden="" id="how" role="dialog">
@@ -528,7 +537,7 @@
 <div class="toast" hidden="" id="toast"></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=fundo001"></script>
-<script src="shim.js?v=fundo001"></script>
+<script src="config.js?v=share002"></script>
+<script src="shim.js?v=share002"></script>
 </body>
 </html>
