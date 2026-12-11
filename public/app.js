@@ -1100,7 +1100,19 @@ const soundOn = () => { try { return localStorage.getItem("forja:sound") !== "0"
 function saveDraft(){ try { localStorage.setItem("forja:draft", JSON.stringify(wk)); } catch {} }
 function clearDraft(){ try { localStorage.removeItem("forja:draft"); } catch {} }
 function restSecs(t){ t = String(t||""); const m = t.match(/(\d+)(?:\s*-\s*(\d+))?\s*(min|m\b|')?/i); if (!m) return 60; const v = +(m[2]||m[1]); return /min|m\b|'/i.test(t) ? v*60 : v; }
-function unlockAudio(){ try { audio = audio || new (window.AudioContext||window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch {} }
+function unlockAudio(){ try { audio = audio || new (window.AudioContext||window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch {} if (wk) bgAudio(true); }
+/* Voz em segundo plano: com o treino aberto, toca um som grave e baixíssimo (25 Hz, inaudível) pelo mesmo AudioContext dos bipes.
+   Assim o Chrome do Android vê que a página "está tocando som" e não congela nem atrasa os relógios: o descanso conta e a voz fala
+   mesmo com a tela apagada ou em outro app. Web Audio não pede o foco de áudio, então a música (Spotify etc.) continua tocando. */
+let bgNode = null;
+function bgAudio(on){
+  try {
+    if (on && !bgNode && audio && CFG.fundo !== false && (voiceOn() || soundOn())){
+      const o = audio.createOscillator(), g = audio.createGain(); o.type = "sine"; o.frequency.value = 25; g.gain.value = .003;
+      o.connect(g).connect(audio.destination); o.start(); bgNode = o;
+    } else if (!on && bgNode){ bgNode.stop(); bgNode.disconnect(); bgNode = null; }
+  } catch { bgNode = null; }
+}
 function tone(freq, dur, vol = .2, delay = 0){
   if (!soundOn() || !audio) return;
   try { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
@@ -1168,7 +1180,7 @@ function bigNext(){
   let done = false; const close = () => { if (done) return; done = true; clearTimeout(h); ov.classList.add("out"); setTimeout(() => { ov.remove(); bigNext(); }, 300); };
   const h = setTimeout(close, 2200); ov.onclick = close;
 }
-function stopPlayer(){ cadStop(); clearInterval(wkTimer); cancelAnimationFrame(plRAF); rest = null; try { speechSynthesis.cancel(); } catch {} keepAwake(false); }
+function stopPlayer(){ cadStop(); clearInterval(wkTimer); cancelAnimationFrame(plRAF); rest = null; try { speechSynthesis.cancel(); } catch {} keepAwake(false); bgAudio(false); }
 function curEx(){ return wk?.list[wk.cur]; }
 function startPlayerAnim(){
   cancelAnimationFrame(plRAF); const t0 = performance.now(), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1864,11 +1876,11 @@ $("#ch-list").onclick = async e => {
 };
 
 /* ---------- configurações de treino ---------- */
-const CFG_DEF = { descanso:"plano", extra:0, inc:"auto", cad:"3-0-1", autoRest:true, vibrar:true, telaLigada:true };
+const CFG_DEF = { descanso:"plano", extra:0, inc:"auto", cad:"3-0-1", autoRest:true, vibrar:true, telaLigada:true, fundo:true };
 let CFG = { ...CFG_DEF };
 function renderCfg(){
   $("#cfg-rest").value = String(CFG.descanso); $("#cfg-extra").value = String(CFG.extra); $("#cfg-inc").value = String(CFG.inc); $("#cfg-cad").value = CFG.cad || "3-0-1";
-  $("#cfg-auto").checked = CFG.autoRest; $("#cfg-vib").checked = CFG.vibrar; $("#cfg-awake").checked = CFG.telaLigada;
+  $("#cfg-auto").checked = CFG.autoRest; $("#cfg-vib").checked = CFG.vibrar; $("#cfg-awake").checked = CFG.telaLigada; $("#cfg-fundo").checked = CFG.fundo !== false;
   $("#cfg-sound").checked = soundOn(); $("#cfg-voice").checked = voiceOn();
   $("#cfg-voice").closest("label").hidden = !("speechSynthesis" in window);
   renderVoiceCfg();
@@ -1880,7 +1892,8 @@ $("#cfg-card").onchange = async e => {
   else if (id === "cfg-voice-rate"){ try { localStorage.setItem("forja:voiceRate", e.target.value); } catch {} say(VOICE_TEST[0], true, true); }
   else if (id === "cfg-voice"){ VOICE_MEM = e.target.checked; try { localStorage.setItem("forja:voice", e.target.checked ? "1" : "0"); } catch {} }
   else {
-    CFG = { cad: $("#cfg-cad").value, descanso: $("#cfg-rest").value, extra: +$("#cfg-extra").value, inc: $("#cfg-inc").value, autoRest: $("#cfg-auto").checked, vibrar: $("#cfg-vib").checked, telaLigada: $("#cfg-awake").checked };
+    CFG = { cad: $("#cfg-cad").value, descanso: $("#cfg-rest").value, extra: +$("#cfg-extra").value, inc: $("#cfg-inc").value, autoRest: $("#cfg-auto").checked, vibrar: $("#cfg-vib").checked, telaLigada: $("#cfg-awake").checked, fundo: $("#cfg-fundo").checked };
+    if (wk && !$("#p-treino").hidden){ bgAudio(false); if (CFG.fundo) unlockAudio(); }
     try { await store.set("config", CFG); } catch { toast("Não consegui salvar a configuração."); return; }
   }
   toast("Configuração salva.");
@@ -1891,7 +1904,7 @@ async function keepAwake(on){
   try { if (on && CFG.telaLigada && navigator.wakeLock && !wakeLock && document.visibilityState === "visible"){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
     else if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; } } catch { wakeLock = null; }
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wk && !$("#p-treino").hidden) keepAwake(true); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wk && !$("#p-treino").hidden){ keepAwake(true); try { if (audio?.state !== "running") audio?.resume(); } catch {} } });
 
 /* ---------- feed dos amigos ---------- */
 let fdDocs = [], fdLikes = {}, fdOn = null, fdMyLikes = null, fdUnsub = null, fdLkUnsub = null, fdShow = 15;
