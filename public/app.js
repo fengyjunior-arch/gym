@@ -1338,7 +1338,7 @@ function openEnd(){
   $("#fim-xp").innerHTML = xa ? `<div class="fim-xp-h"><b>Nível ${xa.L} · ${esc(xa.title)}</b><span>+<i data-n="${gain}">0</i> XP</span></div><div class="fim-bar"><i style="width:${up ? 0 : pctB}%" data-to="${pctA}"></i></div>${up ? `<p class="fim-lvup">Você subiu para o nível ${xa.L}! ⭐</p>` : ""}` : "";
   $("#fim-recs").innerHTML = prs ? `<h3 class="fim-up" style="animation-delay:1.2s">Recordes de hoje</h3>` + wk.prs.map((p, i) => `<div class="fim-up fim-rec" style="animation-delay:${(1.35 + i * .2).toFixed(2)}s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><div><b>${esc(p.nome)}</b><span>${p.tipo === "carga" ? `Novo recorde de carga: ${String(p.valor).replace(".", ",")} kg` : `Recorde de força: 1RM ≈ ${Math.round(p.valor)} kg`}</span></div></div>`).join("") : "";
   $("#fim-exs").innerHTML = s.exercicios.length ? `<h3>Exercícios</h3><div class="fim-list">${s.exercicios.map(e => { const mx = Math.max(0, ...e.sets.map(x => x.kg)); return `<div><span>${esc(e.nome)}</span><em>${e.sets.length} ${e.sets.length > 1 ? "séries" : "série"}${mx ? ` · ${String(mx).replace(".", ",")} kg` : ""}</em></div>`; }).join("")}</div>` : "";
-  fimShare = sets ? { s, sets, vol, prs: wk.prs || [], frase, kick: pend ? "Resumo do treino" : "Treino concluído", nWk, xa, gain } : null; $("#fim-share-btn").hidden = !sets;
+  $("#fim-share-btn").hidden = !sets;
   $("#pl-fin").hidden = !wk.finalizacao; $("#pl-fin").innerHTML = `<b>Antes de ir</b>${esc(wk.finalizacao)}`;
   $("#pl-save").disabled = !sets; $("#pl-save").textContent = sets ? "Salvar treino" : "Registre ao menos uma série";
   $("#pl-discard").textContent = "Descartar treino";
@@ -1353,84 +1353,9 @@ function openEnd(){
     if (t >= 1){ clearInterval(fimTimer); if (bar) bar.style.width = bar.dataset.to + "%"; } };
   step(); fimTimer = setInterval(step, 40); if (bar) setTimeout(() => { bar.style.width = bar.dataset.to + "%"; }, reduce ? 0 : 900);
 }
-/* compartilhar o resultado: gera uma imagem 1080x1920 (formato Stories) e abre o menu de compartilhar do celular */
-let fimShare = null, fimShareFile = null;
-const IM_HEX = new Path2D("M32 6 54.5 19v26L32 58 9.5 45V19z"), IM_TRI = new Path2D("M22 40 32 24l10 16z");
-function rrect(c, x, y, w, h, r){ c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
-function fitFont(c, txt, max, size, weight, fam){ let z = size; do { c.font = `${weight} ${z}px ${fam}`; } while (c.measureText(txt).width > max && (z -= 4) > 30); return z; }
-function cut(c, txt, max){ if (c.measureText(txt).width <= max) return txt; while (txt.length > 1 && c.measureText(txt + "…").width > max) txt = txt.slice(0, -1); return txt.trimEnd() + "…"; }
-function spaced(c, txt, x, y, sp, align){ const w = [...txt].reduce((a, ch) => a + c.measureText(ch).width + sp, -sp); let cx = align === "center" ? x - w / 2 : x; c.textAlign = "left"; for (const ch of txt){ c.fillText(ch, cx, y); cx += c.measureText(ch).width + sp; } }
-async function drawShareCard(){
-  const D = fimShare, W = 1080, H = 1920, F = '"Barlow Condensed","Arial Narrow",Arial,sans-serif', T = 'Barlow,Arial,sans-serif';
-  try { await Promise.race([Promise.all(["800 80px \"Barlow Condensed\"", "700 40px \"Barlow Condensed\"", "500 30px Barlow", "600 30px Barlow"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch {}
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d"), OR = "#ff7a3a", grad = c.createLinearGradient(0, 64, 64, 0);
-  c.fillStyle = "#0b0c10"; c.fillRect(0, 0, W, H);
-  let g = c.createRadialGradient(W / 2, 0, 0, W / 2, 0, 1150); g.addColorStop(0, "#3a1c08"); g.addColorStop(.55, "#160d07"); g.addColorStop(1, "rgba(11,12,16,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  g = c.createRadialGradient(W / 2, H + 200, 0, W / 2, H + 200, 900); g.addColorStop(0, "rgba(255,122,58,.18)"); g.addColorStop(1, "rgba(255,122,58,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  for (let i = 0; i < 26; i++){ const x = (i * 197) % W, y = 180 + (i * 331) % 300, r = 3 + (i % 4) * 2; c.globalAlpha = .15 + (i % 5) * .08; c.fillStyle = OR; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } c.globalAlpha = 1;
-  /* marca */
-  grad.addColorStop(0, "#ff4d2e"); grad.addColorStop(1, "#ffa62b");
-  c.font = `800 54px ${F}`; c.textBaseline = "middle"; const brandW = 76 + 18 + [..."IRONMIND"].reduce((a, ch) => a + c.measureText(ch).width + 6, -6), bx = (W - brandW) / 2;
-  c.save(); c.translate(bx, 92); c.scale(76 / 64, 76 / 64); c.strokeStyle = grad; c.fillStyle = grad; c.lineJoin = "round"; c.lineWidth = 5; c.stroke(IM_HEX); c.lineWidth = 3.5; c.stroke(IM_TRI);
-  [[32, 24], [22, 40], [42, 40]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }); c.restore();
-  c.fillStyle = "#f4f4f5"; spaced(c, "IRONMIND", bx + 94, 132, 6);
-  /* selo */
-  const hx = (cx, cy, r) => { c.beginPath(); for (let i = 0; i < 6; i++){ const a = Math.PI / 3 * i - Math.PI / 2; c[i ? "lineTo" : "moveTo"](cx + r * Math.cos(a), cy + r * Math.sin(a)); } c.closePath(); };
-  c.shadowColor = "rgba(255,122,58,.55)"; c.shadowBlur = 60; hx(W / 2, 330, 104); c.fillStyle = OR; c.fill(); c.shadowBlur = 0; hx(W / 2, 330, 83); c.fillStyle = "#1a1410"; c.fill();
-  c.beginPath(); c.moveTo(W / 2 - 36, 332); c.lineTo(W / 2 - 12, 356); c.lineTo(W / 2 + 40, 300); c.strokeStyle = OR; c.lineWidth = 18; c.lineCap = "round"; c.lineJoin = "round"; c.stroke();
-  /* título */
-  c.textBaseline = "alphabetic"; c.fillStyle = "#ffb48a"; c.font = `700 34px ${F}`; spaced(c, D.kick.toUpperCase(), W / 2, 510, 8, "center");
-  const dia = (D.s.dia || "Treino").toUpperCase(); fitFont(c, dia, W - 120, 116, 800, F); c.fillStyle = "#f4f4f5"; c.textAlign = "center"; c.fillText(cut(c, dia, W - 120), W / 2, 620);
-  const dt = new Date(D.s.date).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); c.font = `500 32px ${T}`; c.fillStyle = "#a1a1aa"; c.fillText(dt.charAt(0).toUpperCase() + dt.slice(1), W / 2, 670);
-  /* frase */
-  let y = 712; rrect(c, 60, y, W - 120, 140, 30); c.fillStyle = "#16120f"; c.fill(); c.strokeStyle = "#3a2414"; c.lineWidth = 3; c.stroke();
-  fitFont(c, D.frase.toUpperCase(), W - 200, 64, 800, F); c.fillStyle = OR; c.fillText(D.frase.toUpperCase(), W / 2, y + 70);
-  c.font = `500 30px ${T}`; c.fillStyle = "#c9c9cf"; c.fillText(D.nWk === 1 ? "Primeiro treino da semana" : `${D.nWk}º treino da semana`, W / 2, y + 114);
-  /* números */
-  y += 168; const tw = (W - 120 - 24) / 2, tiles = [["Duração", D.s.dur, " min"], ["Séries", D.sets, ""], ["Volume", D.vol, " kg"], ["Recordes", D.prs.length, ""]];
-  tiles.forEach(([lab, v, suf], i) => { const x = 60 + (i % 2) * (tw + 24), ty = y + Math.floor(i / 2) * 166; rrect(c, x, ty, tw, 146, 28); c.fillStyle = i === 3 && v ? "#1e140d" : "#15161b"; c.fill();
-    c.textAlign = "left"; c.fillStyle = "#a1a1aa"; c.font = `600 26px ${T}`; spaced(c, lab.toUpperCase(), x + 32, ty + 48, 3);
-    const num = Number(v).toLocaleString("pt-BR"); c.font = `800 80px ${F}`; c.fillStyle = i === 3 ? OR : "#f4f4f5"; c.fillText(num, x + 32, ty + 122); const nw = c.measureText(num).width;
-    if (suf){ c.font = `700 40px ${F}`; c.fillStyle = "#a1a1aa"; c.fillText(suf.trim(), x + 32 + nw + 10, ty + 122); } });
-  y += 312 + 28;
-  /* nível e XP */
-  if (D.xa){ c.textAlign = "left"; c.font = `700 38px ${F}`; c.fillStyle = "#f4f4f5"; c.fillText(cut(c, `NÍVEL ${D.xa.L} · ${D.xa.title.toUpperCase()}`, W - 360), 60, y + 36);
-    c.textAlign = "right"; c.fillStyle = OR; c.font = `700 34px ${T}`; c.fillText(`+${D.gain.toLocaleString("pt-BR")} XP`, W - 60, y + 36);
-    rrect(c, 60, y + 60, W - 120, 22, 11); c.fillStyle = "#24252c"; c.fill(); const pw = Math.max(22, (W - 120) * D.xa.cur / D.xa.need); const bg = c.createLinearGradient(60, 0, 60 + pw, 0); bg.addColorStop(0, OR); bg.addColorStop(1, "#ffb48a"); rrect(c, 60, y + 60, pw, 22, 11); c.fillStyle = bg; c.fill();
-    y += 116; }
-  /* recordes e exercícios */
-  const bottom = 1790, RH = 64, rows = D.s.exercicios.map(e => { const mx = Math.max(0, ...e.sets.map(x => x.kg)), pr = D.prs.find(p => p.nome === e.nome);
-    return { pr: !!pr, a: e.nome, b: `${e.sets.length} ${e.sets.length > 1 ? "séries" : "série"}${mx ? ` · ${String(mx).replace(".", ",")} kg` : ""}` }; });
-  rows.sort((p, q) => q.pr - p.pr);
-  const fit = Math.max(0, Math.floor((bottom - y - 24) / RH)); let show = rows.slice(0, fit); const rest = rows.length - show.length + (rows.length > fit && show.length ? 1 : 0); if (rows.length > fit) show = show.slice(0, -1);
-  if (show.length){ const bh = (show.length + (rest > 0 ? 1 : 0)) * RH + 24; rrect(c, 60, y, W - 120, bh, 28); c.fillStyle = "#15161b"; c.fill();
-    show.forEach((r, i) => { const ry = y + 12 + i * RH + 43; let lx = 92;
-      if (r.pr){ c.textAlign = "left"; c.font = `600 34px ${T}`; c.fillStyle = OR; c.fillText("★", lx, ry); lx += 44; }
-      c.textAlign = "right"; c.font = `500 30px ${T}`; c.fillStyle = r.pr ? OR : "#a1a1aa"; c.fillText(r.b, W - 92, ry); const bw = c.measureText(r.b).width;
-      c.textAlign = "left"; c.font = `600 32px ${T}`; c.fillStyle = r.pr ? "#ffb48a" : "#f4f4f5"; c.fillText(cut(c, r.a, W - 92 - bw - 30 - lx), lx, ry);
-      if (i < show.length - 1 || rest > 0){ c.fillStyle = "#24252c"; c.fillRect(92, ry + 21, W - 184, 2); } });
-    if (rest > 0){ c.textAlign = "center"; c.font = `500 30px ${T}`; c.fillStyle = "#a1a1aa"; c.fillText(`+ ${rest} ${rest > 1 ? "exercícios" : "exercício"}`, W / 2, y + 12 + show.length * RH + 43); } }
-  /* rodapé */
-  c.textAlign = "center"; c.fillStyle = "#71717a"; c.font = `600 28px ${T}`; spaced(c, "TREINO REGISTRADO NO IRONMIND", W / 2, 1850, 4, "center");
-  return new Promise(r => cv.toBlob(r, "image/png"));
-}
-async function openShareCard(){
-  if (!fimShare) return; const ov = $("#fim-share"), img = $("#fsh-img"); ov.hidden = false; img.removeAttribute("src"); $("#fsh-wait").hidden = false; fimShareFile = null;
-  ["fsh-go","fsh-dl"].forEach(id => $("#" + id).disabled = true);
-  try { const blob = await drawShareCard(); if (!blob) throw 0; const nm = `ironmind-treino-${new Date(fimShare.s.date).toISOString().slice(0, 10)}.png`;
-    fimShareFile = new File([blob], nm, { type: "image/png" }); if (img.dataset.url) URL.revokeObjectURL(img.dataset.url); img.dataset.url = URL.createObjectURL(blob); img.src = img.dataset.url;
-    const can = !!(navigator.canShare && navigator.canShare({ files: [fimShareFile] })); $("#fsh-go").hidden = !can; $("#fsh-tip").textContent = can ? "Toque em Compartilhar e escolha Instagram, WhatsApp ou outro app." : "Seu navegador não abre o menu de compartilhar. Baixe a imagem e poste pela galeria.";
-    ["fsh-go","fsh-dl"].forEach(id => $("#" + id).disabled = false); }
-  catch { toast("Não deu para criar a imagem. Tente de novo."); ov.hidden = true; }
-  finally { $("#fsh-wait").hidden = true; }
-}
-$("#fim-share-btn").onclick = openShareCard;
-$("#fsh-close").onclick = () => { $("#fim-share").hidden = true; };
-$("#fsh-go").onclick = async () => { if (!fimShareFile) return;
-  try { await navigator.share({ files: [fimShareFile] }); } /* só a imagem: com texto junto o Instagram às vezes ignora a foto */
-  catch (e) { if (!e || e.name !== "AbortError") toast("Não deu para compartilhar. Use Baixar imagem."); } };
-$("#fsh-dl").onclick = () => { if (!fimShareFile) return; const a = document.createElement("a"); a.href = $("#fsh-img").dataset.url; a.download = fimShareFile.name; document.body.appendChild(a); a.click(); a.remove(); toast("Imagem salva. Procure em Downloads ou na galeria."); };
-function exitPlayer(){ stopPlayer(); wk = null; ["pl-end","fim-share","pl-edit","pl-coach"].forEach(closeSheet); state.homeDay = null; }
+/* compartilhar o resultado: abre o mesmo "Cartão do treino" do Progresso */
+$("#fim-share-btn").onclick = () => { if (wk) openCard(sessionFromWk()); };
+function exitPlayer(){ stopPlayer(); wk = null; ["pl-end","sh-card","pl-edit","pl-coach"].forEach(closeSheet); state.homeDay = null; }
 $("#pl-main").onclick = mainAction;
 $("#pl-finish").onclick = openEnd;
 $("#pl-exit").onclick = () => { if (wk && wk.list.some(e => e.sets.some(s => s.done))) openEnd(); else { clearDraft(); exitPlayer(); tab("inicio"); } };
