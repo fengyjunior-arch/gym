@@ -580,7 +580,7 @@ html,body{overscroll-behavior-y:none}
 
 /* cartão do treino da vez: largura toda, setas e deslize */
 .tw-one{grid-column:1/-1;position:relative;touch-action:pan-y}
-.tw-one .tw-tile.on{width:100%;min-width:0;min-height:112px;padding:14px 18px 26px;transition:transform .2s ease}
+.tw-one .tw-tile.on{width:100%;min-width:0;min-height:252px;justify-content:center;padding:14px 18px 26px;transition:transform .2s ease}
 .tw-one.multi .tw-tile.on{padding-left:54px;padding-right:54px}
 .tw-one .tw-tile b{font-size:22px;white-space:normal}.tw-one .tw-tile span{white-space:normal}
 .tw-one .tw-tile.on .tw-musc{max-width:none}
