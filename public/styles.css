@@ -824,3 +824,23 @@ html,body{overscroll-behavior-y:none}
 .fim-share-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #sh-card{z-index:70}
 .fim-share-btn[hidden]{display:none}
+
+/* Menu inferior flutuante: Cápsula de vidro (2026-12-21) */
+/* comum: menu flutuante */
+nav{left:12px!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;padding:0!important;border:0!important;max-width:520px;margin:0 auto}
+nav .tabs{max-width:none!important}
+nav button::before{display:none!important}
+.startbar{bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+.coach-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+body.on-inicio .coach-fab{bottom:calc(158px + env(safe-area-inset-bottom,0px))!important}
+body:not(.playing) .timer{bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+.wrap{padding-bottom:140px!important}
+/* 1 Cápsula de vidro: ativo vira pílula laranja com nome */
+nav{border-radius:999px!important;background:rgba(22,25,31,.9)!important;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+ border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);padding:7px!important}
+nav .tabs{display:flex!important;justify-content:space-between!important;gap:4px}
+nav button{flex:0 0 auto;flex-direction:row!important;gap:8px!important;padding:0 14px!important;height:48px;border-radius:999px;color:#8b94a0!important;transition:all .25s}
+nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+nav button[aria-selected="true"]{flex:1 1 auto;justify-content:center;background:linear-gradient(135deg,#ff8a4c,#ff6a2b);color:#1a0f08!important;box-shadow:0 6px 18px rgba(255,122,61,.45)}
+nav button[aria-selected="true"] span{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:13.5px!important;font-weight:800}
+nav button[aria-selected="true"] svg{filter:none!important;stroke-width:2.2!important}
