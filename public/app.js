@@ -2691,3 +2691,33 @@ showSec("progresso", SEC.progresso, true); showSec("treinos", SEC.treinos, true)
   $("#coach-fab").hidden = !sample;
   if (!sample){ $("#gen").hidden = true; $("#ai-review").hidden = true; $("#pr-coach-ai").hidden = true;  }
 })();
+
+/* ---------- deslizar o dedo para trocar de tela ----------
+   Ordem: Início → Treinos (Meu plano, Programas, Exercícios) → Progresso (Resumo, Evolução, Corpo, Conquistas)
+   → Comunidade (Desafios, Liga, Amigos) → Perfil. Para a esquerda vai para a próxima, para a direita volta. */
+const SWIPE_SEQ = [["inicio"], ...["treinos","progresso","comunidade"].flatMap(g => GROUPS[g].map(s => [g, s])), ["perfil","menu"]];
+const SWIPE_SKIP = "nav,input,textarea,select,canvas,.seg,.tw-one,.pl-one,.how,.player,.rt,.auth,.dz-scan,.cd-ov,.fim,.timer,.coach-fab,dialog,[data-noswipe]";
+let swT = null;
+function swCur(){ const n = PANELS.find(k => !$("#p-"+k).hidden) || "inicio"; return [n, GROUPS[n] ? SEC[n] : null]; }
+function swScrollsX(el){ for (; el && el !== document.body; el = el.parentElement){
+  if (el.scrollWidth > el.clientWidth + 2){ const o = getComputedStyle(el).overflowX; if (o === "auto" || o === "scroll") return true; } } return false; }
+document.addEventListener("touchstart", e => { swT = null;
+  if (e.touches.length !== 1 || document.body.classList.contains("playing")) return;
+  const t = e.target; if (!t.closest) return;
+  const inPanel = t.closest("#p-inicio,#p-treinos,#p-progresso,#p-comunidade,#p-perfil"), empty = t === document.documentElement || t === document.body || t.matches(".wrap,#app");
+  if ((!inPanel && !empty) || t.closest(SWIPE_SKIP) || swScrollsX(t)) return;
+  if (document.querySelector("dialog[open]")) return;
+  const p = e.touches[0]; swT = { x: p.clientX, y: p.clientY, at: Date.now() }; }, { passive: true });
+document.addEventListener("touchmove", e => { if (swT && e.touches.length > 1) swT = null; }, { passive: true });
+document.addEventListener("touchend", e => { if (!swT) return; const p = e.changedTouches[0], dx = p.clientX - swT.x, dy = p.clientY - swT.y, dt = Date.now() - swT.at; swT = null;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || dt > 800) return;
+  if (window.getSelection && String(window.getSelection()).length) return;
+  const [n, s] = swCur(), dir = dx < 0 ? 1 : -1;
+  if (n === "perfil" && s !== "menu"){ if (dir < 0){ showSec("perfil", "menu"); window.scrollTo(0,0); swAnim("perfil", dir); } return; }
+  const i = SWIPE_SEQ.findIndex(([g, sec]) => g === n && (sec == null || sec === s)); if (i < 0) return;
+  const nx = SWIPE_SEQ[i + dir]; if (!nx) return;
+  const [g, sec] = nx;
+  if (g === n && sec){ showSec(g, sec); window.scrollTo(0,0); } else tab(g, sec);
+  swAnim(g, dir); });
+function swAnim(g, dir){ const P = $("#p-" + g); if (!P) return; P.classList.remove("sw-l","sw-r"); void P.offsetWidth; P.classList.add(dir > 0 ? "sw-l" : "sw-r");
+  clearTimeout(swAnim.h); swAnim.h = setTimeout(() => P.classList.remove("sw-l","sw-r"), 320); }

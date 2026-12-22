@@ -849,3 +849,9 @@ nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect
 nav button[aria-selected="true"]{flex:1 1 auto;justify-content:center;background:linear-gradient(135deg,#ff8a4c,#ff6a2b);color:#1a0f08!important;box-shadow:0 6px 18px rgba(255,122,61,.45)}
 nav button[aria-selected="true"] span{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:13.5px!important;font-weight:800}
 nav button[aria-selected="true"] svg{filter:none!important;stroke-width:2.2!important}
+/* deslizar entre telas */
+@keyframes swInL{from{opacity:.3;transform:translateX(38px)}to{opacity:1;transform:none}}
+@keyframes swInR{from{opacity:.3;transform:translateX(-38px)}to{opacity:1;transform:none}}
+.sw-l{animation:swInL .26s ease-out}.sw-r{animation:swInR .26s ease-out}
+@media (prefers-reduced-motion:reduce){.sw-l,.sw-r{animation:none}}
+body{overflow-x:hidden}
