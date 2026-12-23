@@ -1361,7 +1361,7 @@ $("#pl-finish").onclick = openEnd;
 $("#pl-exit").onclick = () => { if (wk && wk.list.some(e => e.sets.some(s => s.done))) openEnd(); else { clearDraft(); exitPlayer(); tab("inicio"); } };
 $("#pl-voice").onclick = () => { const on = !voiceOn(); VOICE_MEM = on; try { localStorage.setItem("forja:voice", on ? "1" : "0"); } catch {} renderPlayer(); renderCfg(); toast(on ? "Treino por voz ligado" : "Treino por voz desligado"); if (on){ voiceCur = wk ? wk.cur : -1; say(rest ? "Voz ligada." : "Voz ligada. " + exSay(curEx()), true); } else try { speechSynthesis.cancel(); } catch {} };
 $("#pl-sound").onclick = () => { const on = !soundOn(); try { localStorage.setItem("forja:sound", on ? "1" : "0"); } catch {} unlockAudio(); if (on) tone(880, .15); renderPlayer(); toast(on ? "Som ligado" : "Som desligado"); };
-$("#pl-thumbs").onclick = e => { const b = e.target.closest("button"); if (!b || Date.now() - thDrag.end < 400) return; if (b.id === "pl-add"){ renderEdit(); openSheet("pl-edit"); setTimeout(() => $("#pl-q").focus(), 50); return; } wk.cur = +b.dataset.i; saveDraft(); renderPlayer(); };
+$("#pl-thumbs").onclick = e => { const b = e.target.closest("button"); if (!b || Date.now() - thDrag.end < 400) return; if (b.id === "pl-add"){ openEdit(); return; } wk.cur = +b.dataset.i; saveDraft(); renderPlayer(); };
 /* segurar uma miniatura e arrastar para mudar a ordem dos exercícios */
 const thDrag = { end:0 };
 (() => {
@@ -1419,14 +1419,34 @@ $("#pl-ex-note").oninput = e => { const ex = curEx(); if (!ex) return; ex.nota =
 $("#pl-skip").onclick = () => { rest = null; $("#pl-rest").hidden = true; goSay(""); cadBtn(); };
 $("#pl-tip").onclick = () => { const b = $("#pl-tipbox"); b.hidden = !b.hidden; $("#pl-tip").setAttribute("aria-expanded", !b.hidden); };
 $("#pl-howto").onclick = () => { const ex = curEx(); if (ex) openHow(ex.nome); };
-$("#pl-edit-btn").onclick = () => { renderEdit(); openSheet("pl-edit"); };
+$("#pl-edit-btn").onclick = openEdit;
+let edMusc = "", edFoco = null, edShow = 25;
 function renderEdit(){
-  $("#pl-edit-list").innerHTML = wk.list.map((e,i) => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figOr(e)}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${e.sets.filter(s=>s.done).length}/${e.sets.length} séries</span></div><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="mini" data-ed="up" data-i="${i}" ${i?"":"disabled"} aria-label="Subir">↑</button><button class="mini" data-ed="down" data-i="${i}" ${i<wk.list.length-1?"":"disabled"} aria-label="Descer">↓</button><button class="mini" data-ed="del" data-i="${i}" aria-label="Remover">✕</button></div></div>${i < wk.list.length-1 ? `<button class="ss-link" data-ed="ss" data-i="${i}" aria-pressed="${!!e.ss}">${e.ss ? "🔗 Superset com o próximo (toque para desfazer)" : "+ Fazer superset com o próximo"}</button>` : ""}`).join("") || `<p class="note">Nenhum exercício. Adicione abaixo.</p>`;
+  $("#pl-edit-list").innerHTML = wk.list.map((e,i) => `<div class="ed-row"><span class="ed-n">${i+1}</span><div class="ed-mid"><b>${esc(e.nome)}</b><span>${e.sets.filter(s=>s.done).length}/${e.sets.length} séries</span></div><div class="ed-acts"><button data-ed="up" data-i="${i}" ${i?"":"disabled"} aria-label="Subir">↑</button><button data-ed="down" data-i="${i}" ${i<wk.list.length-1?"":"disabled"} aria-label="Descer">↓</button><button data-ed="del" data-i="${i}" aria-label="Remover">✕</button></div></div>${i < wk.list.length-1 ? `<button class="ss-link" data-ed="ss" data-i="${i}" aria-pressed="${!!e.ss}">${e.ss ? "🔗 Superset com o próximo (toque para desfazer)" : "+ superset com o próximo"}</button>` : ""}`).join("") || `<p class="note">Nenhum exercício. Adicione abaixo.</p>`;
   const q = $("#pl-q").value.trim().toLowerCase(), pf = normProfile(state.profile), have = new Set(wk.list.map(e => e.nome));
-  const res = libVis().filter(e => !have.has(e.nome) && hasEquip(e.equip, pf.equip) && (!q || e.nome.toLowerCase().includes(q) || [MUSC[e.musc]||EXTRA[e.musc]||"", ...catsOf(e).map(c => CATS[c]||"")].join(" ").toLowerCase().includes(q))).slice(0, q ? 20 : 8);
-  $("#pl-add-list").innerHTML = res.map(e => `<div class="exrow" style="grid-template-columns:44px minmax(0,1fr) auto"><div class="thumb fig" style="width:44px;height:44px">${figOr(e)}</div><div class="mid"><b>${esc(e.nome)}</b><span class="rx">${MUSC[e.musc]||EXTRA[e.musc]}</span></div><button class="btn sm" data-addex="${esc(e.nome)}">Adicionar</button></div>`).join("") || `<p class="note">Nada encontrado.</p>`;
+  const ok = e => !e.hidden && sexOk(e) && !have.has(e.nome) && hasEquip(e.equip, pf.equip);
+  /* passo 1: músculo */
+  $("#pl-ed-musc").innerHTML = Object.entries(CATS).map(([k,t]) => `<button class="chip" data-em="${k}" aria-pressed="${k===edMusc}">${t}</button>`).join("");
+  const base = edMusc ? libVis().filter(e => ok(e) && catsOf(e).includes(edMusc)) : [];
+  /* passo 2: foco (parte do músculo) */
+  const focos = [...new Set(base.map(e => FOCO[e.nome]).filter(Boolean))].sort();
+  if (edMusc && !focos.length) edFoco = "";
+  if (edFoco && !focos.includes(edFoco)) edFoco = null;
+  $("#pl-ed-s2").hidden = !edMusc || !focos.length;
+  $("#pl-ed-foco").innerHTML = [["", "Todos"], ...focos.map(f => [f, f])].map(([k,t]) => `<button class="chip" data-ef="${esc(k)}" aria-pressed="${edFoco === k}">${esc(t)}</button>`).join("");
+  /* passo 3: exercícios (ou resultado da busca pelo nome) */
+  let res = null;
+  if (q) res = libVis().filter(e => ok(e) && (e.nome.toLowerCase().includes(q) || [MUSC[e.musc]||EXTRA[e.musc]||"", ...catsOf(e).map(c => CATS[c]||"")].join(" ").toLowerCase().includes(q)));
+  else if (edMusc && edFoco !== null) res = base.filter(e => !edFoco || FOCO[e.nome] === edFoco);
+  if (res) res = res.sort((x,y) => (!!gifOf(y) - !!gifOf(x)) || x.nome.localeCompare(y.nome, "pt-BR"));
+  $("#pl-ed-s3").hidden = !res;
+  $("#pl-ed-s3t").textContent = q ? "Resultado da busca" : "3 · Exercícios";
+  $("#pl-add-list").innerHTML = !res ? "" : res.length ? res.slice(0, edShow).map(e => `<button class="ed-add" data-addex="${esc(e.nome)}"><span class="ed-mid"><b>${esc(e.nome)}</b>${!edFoco || q ? `<span>${esc(FOCO[e.nome] || MUSC[e.musc] || EXTRA[e.musc] || "")}</span>` : ""}</span><i aria-hidden="true">+</i></button>`).join("") + (res.length > edShow ? `<button class="btn sm ed-more" id="pl-ed-more">Mostrar mais (${res.length - edShow})</button>` : "") : `<p class="note">Nada encontrado.</p>`;
 }
-$("#pl-q").oninput = renderEdit;
+function openEdit(){ edMusc = ""; edFoco = null; edShow = 25; $("#pl-q").value = ""; renderEdit(); openSheet("pl-edit"); }
+$("#pl-ed-musc").onclick = e => { const b = e.target.closest("[data-em]"); if (!b) return; edMusc = edMusc === b.dataset.em ? "" : b.dataset.em; edFoco = null; edShow = 25; $("#pl-q").value = ""; renderEdit(); };
+$("#pl-ed-foco").onclick = e => { const b = e.target.closest("[data-ef]"); if (!b) return; edFoco = b.dataset.ef; edShow = 25; renderEdit(); setTimeout(() => $("#pl-ed-s3").scrollIntoView({ behavior:"smooth", block:"start" }), 30); };
+$("#pl-q").oninput = () => { edShow = 25; renderEdit(); };
 $("#pl-edit-list").onclick = e => { const b = e.target.closest("[data-ed]"); if (!b) return; const i = +b.dataset.i, L = wk.list, curName = L[wk.cur]?.nome;
   if (b.dataset.ed === "up" && i > 0) [L[i-1], L[i]] = [L[i], L[i-1]];
   if (b.dataset.ed === "down" && i < L.length-1) [L[i+1], L[i]] = [L[i], L[i+1]];
@@ -1435,7 +1455,7 @@ $("#pl-edit-list").onclick = e => { const b = e.target.closest("[data-ed]"); if 
   if (L.length) L.at(-1).ss = false;
   const ni = L.findIndex(x => x.nome === curName); wk.cur = ni >= 0 ? ni : Math.min(wk.cur, Math.max(0, L.length-1));
   saveDraft(); renderEdit(); renderPlayer(); };
-$("#pl-add-list").onclick = e => { const b = e.target.closest("[data-addex]"); if (!b) return; const x = LIBMAP.get(b.dataset.addex.toLowerCase()), [s,r,d] = RX[normProfile(state.profile).goals[0]] || RX.hipertrofia;
+$("#pl-add-list").onclick = e => { if (e.target.closest("#pl-ed-more")){ edShow += 25; renderEdit(); return; } const b = e.target.closest("[data-addex]"); if (!b) return; const x = LIBMAP.get(b.dataset.addex.toLowerCase()), [s,r,d] = RX[normProfile(state.profile).goals[0]] || RX.hipertrofia;
   wk.list.push(mkEx({ nome:x.nome, series:s, reps: x.musc === "cardio" ? "10 min" : x.musc === "mobilidade" ? "60s" : r, descanso:d, dica:x.dica, musculo:x.musc, nivel:x.nivel }));
   saveDraft(); renderEdit(); renderPlayer(); toast(`${x.nome} adicionado ao treino de hoje.`); };
 $("#pl-save-plan").onclick = async () => { const P = state.plans.find(p => p.id === wk.planoId) || activePlan(), d = P.dias[wk.diaIdx]; if (!d) return;
@@ -2413,8 +2433,8 @@ function renderToday(){
   const todayS = [...state.sessions].reverse().find(s => ymd(new Date(s.date)) === ymd()), trainedToday = !!todayS;
   const n = P.dias.length, musc = dayMuscNames(d), anim = state.twAnim || ""; state.twAnim = "";
   box.innerHTML = `<div class="tw-one${n > 1 ? " multi" : ""}" role="group" aria-label="Treinos do plano. Deslize para os lados para trocar">
-      <button class="tw-tile on${anim}" data-tw="start" aria-current="true"><small>${sel !== nx ? "Treino escolhido" : "Próximo treino"}${n > 1 ? ` · ${sel + 1} de ${n}` : ""}</small><b>${esc(d.nome || "Treino")}</b>${musc.length ? `<em class="tw-musc">${esc(musc.join(" · "))}</em>` : ""}${(() => { const ex = d.exercicios || [], sets = ex.reduce((a, e) => a + nSets(e.series || "3"), 0), lastD = [...state.sessions].reverse().find(s => s.planoId === P.id && (Number.isInteger(s.diaIdx) ? s.diaIdx === sel : s.dia === d.nome)), min = lastD ? sessDur(lastD) : Math.round(sets * 2.5 + 8);
-        return `<span class="tw-stats"><span><b>${ex.length}</b><i>exercícios</i></span><span><b>${sets}</b><i>séries</i></span><span><b>~${min}</b><i>minutos</i></span></span><span class="tw-foot">${trainedToday ? `Hoje você fez ${esc(todayS.dia || "um treino")} ✓` : lastD ? `Última vez: ${agoTxt(lastD.date)}` : "Primeira vez deste treino"} · toque para abrir</span>`; })()}</button>
+      <button class="tw-tile on${anim}" data-tw="start" aria-current="true"><small>${sel !== nx ? "Treino escolhido" : "Próximo treino"}${n > 1 ? ` · ${sel + 1} de ${n}` : ""}</small><b>${esc(d.nome || "Treino")}</b>${musc.length ? `<em class="tw-musc">${esc(musc.join(" · "))}</em>` : ""}${(() => { const ex = d.exercicios || [], sets = ex.reduce((a, e) => a + nSets(e.series || "3"), 0), lastD = [...state.sessions].reverse().find(s => s.planoId === P.id && (Number.isInteger(s.diaIdx) ? s.diaIdx === sel : s.dia === d.nome));
+        return `<span class="tw-stats"><span><b>${ex.length}</b><i>exercícios</i></span><span><b>${sets}</b><i>séries</i></span></span><span class="tw-foot">${trainedToday ? `Hoje você fez ${esc(todayS.dia || "um treino")} ✓` : lastD ? `Última vez: ${agoTxt(lastD.date)}` : "Primeira vez deste treino"} · toque para abrir</span>`; })()}</button>
       ${n > 1 ? `<button class="tw-arr prev" data-tstep="-1" aria-label="Treino anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="tw-arr next" data-tstep="1" aria-label="Próximo treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="tw-dots" aria-hidden="true">${P.dias.map((_, i) => `<i class="${i === sel ? "on" : ""}${i === nx ? " nx" : ""}"></i>`).join("")}</div>` : ""}</div>
     ${(() => { try { const X = xpState(); return `<button class="tw tw-lv" data-tw="xp" aria-label="Nível ${X.L}"><span class="lv-hex">${X.L}</span><span class="lv-m"><span class="lv-t"><b>${esc(X.title)}</b><em>${X.cur.toLocaleString("pt-BR")} / ${X.need.toLocaleString("pt-BR")} XP</em></span><i class="lv-bar"><i style="width:${Math.max(3, X.cur / X.need * 100).toFixed(0)}%"></i></i></span></button>`; } catch { return ""; } })()}

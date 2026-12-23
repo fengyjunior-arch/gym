@@ -16,7 +16,7 @@
 <link href="icons/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&amp;family=Manrope:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=deslize01" rel="stylesheet"/>
+<link href="styles.css?v=edmusc01" rel="stylesheet"/>
 </head>
 <body>
 <div class="auth" hidden="" id="auth">
@@ -479,11 +479,13 @@
 <div class="how-sheet">
 <div class="row between" style="flex-wrap:nowrap"><h2 id="pl-edit-t">Exercícios de hoje</h2><button class="btn sm" data-close="pl-edit">Pronto</button></div>
 <p class="note" style="margin:0">Reordene, remova ou adicione exercícios só para o treino de hoje.</p>
-<div class="exlist" id="pl-edit-list"></div>
+<div class="ed-list" id="pl-edit-list"></div>
 <button class="btn sm" id="pl-save-plan">Salvar esta lista no plano também</button>
 <h3>Adicionar exercício</h3>
-<input aria-label="Buscar exercício para adicionar" id="pl-q" placeholder="Buscar. Ex.: supino, agachamento, prancha"/>
-<div class="exlist" id="pl-add-list"></div>
+<div class="ed-step"><span class="ed-lab">1 · Músculo</span><div class="chips ed-chips" id="pl-ed-musc"></div></div>
+<div class="ed-step" hidden="" id="pl-ed-s2"><span class="ed-lab">2 · Foco</span><div class="chips ed-chips" id="pl-ed-foco"></div></div>
+<div class="ed-step" hidden="" id="pl-ed-s3"><span class="ed-lab" id="pl-ed-s3t">3 · Exercícios</span><div class="ed-list" id="pl-add-list"></div></div>
+<input aria-label="Buscar exercício para adicionar" class="ed-q" id="pl-q" placeholder="Ou busque pelo nome. Ex.: supino"/>
 </div>
 </div>
 <div aria-labelledby="pl-coach-t" aria-modal="true" class="how" hidden="" id="pl-coach" role="dialog">
@@ -528,7 +530,7 @@
 <div class="toast" hidden="" id="toast"></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=deslize01"></script>
-<script src="shim.js?v=deslize01"></script>
+<script src="config.js?v=edmusc01"></script>
+<script src="shim.js?v=edmusc01"></script>
 </body>
 </html>

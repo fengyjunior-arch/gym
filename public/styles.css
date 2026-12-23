@@ -855,3 +855,30 @@ nav button[aria-selected="true"] svg{filter:none!important;stroke-width:2.2!impo
 .sw-l{animation:swInL .26s ease-out}.sw-r{animation:swInR .26s ease-out}
 @media (prefers-reduced-motion:reduce){.sw-l,.sw-r{animation:none}}
 body{overflow-x:hidden}
+
+/* Editar treino: lista minimalista e escolha músculo -> foco -> exercício */
+.ed-list{display:flex;flex-direction:column}
+.ed-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.ed-list > .ed-row:first-child{border-top:0}
+.ed-n{flex:0 0 18px;font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.ed-mid{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left}
+.ed-mid b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-mid span{font-size:12px;color:var(--muted)}
+.ed-acts{display:flex;gap:2px}
+.ed-acts button{width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:15px;cursor:pointer}
+.ed-acts button:disabled{opacity:.3}
+.ed-acts button[data-ed="del"]{color:#ff6b6b}
+.ed-step{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.ed-step[hidden]{display:none}
+.ed-lab{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ed-chips{gap:6px}
+.ed-chips .chip{padding:4px 11px;font-size:13px}
+.ed-chips .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ed-add{display:flex;align-items:center;gap:10px;width:100%;padding:10px 2px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;cursor:pointer}
+.ed-list > .ed-add:first-child{border-top:0}
+.ed-add i{font-style:normal;flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:700;color:var(--accent);border:1px solid var(--line)}
+.ed-more{margin-top:8px;align-self:center}
+.ed-q{margin-top:6px}
+.ed-list .ss-link{border:0;margin:-8px 0 0;padding:0 0 8px 28px;font-size:12px;background:none;opacity:.8}
+.ed-list .ss-link[aria-pressed="true"]{color:var(--accent);opacity:1}
+.ed-add{padding:9px 2px}
