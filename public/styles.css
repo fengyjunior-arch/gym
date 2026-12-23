@@ -882,3 +882,4 @@ body{overflow-x:hidden}
 .ed-list .ss-link{border:0;margin:-8px 0 0;padding:0 0 8px 28px;font-size:12px;background:none;opacity:.8}
 .ed-list .ss-link[aria-pressed="true"]{color:var(--accent);opacity:1}
 .ed-add{padding:9px 2px}
+.ed-mid .ed-foco{font-style:normal;font-size:12px;font-weight:600;color:var(--accent)}
