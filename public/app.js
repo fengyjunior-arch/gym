@@ -532,7 +532,7 @@ function exRow(ex, pct, opts = {}){
   return `<div class="exrow">${thumb(info, ex)}<div class="mid"><div class="meta">${lvlBars(+ex.nivel || info.nivel)}${opts.lib || opts.home || opts.edit ? "" : `<button class="mini" data-act="how" data-n="${esc(ex.nome)}">Como fazer</button>`}${tip && !opts.edit ? `<button class="mini" data-act="tip" aria-expanded="false">Dica</button>` : ""}${tools}</div>
     <b>${esc(ex.nome)}</b>${FOCO[ex.nome] ? `<span class="foco">Foco: ${FOCO[ex.nome]}</span>` : ""}<span class="rx">${rx}</span>${opts.edit && ex.ss ? `<span class="ss-on">Superset com o próximo</span>` : ""}${tip ? `<div class="tipbox" hidden>${esc(tip)}</div>` : ""}</div><div class="rec">${rec}</div></div>`;
 }
-function toggleTip(btn){ const box = btn.closest(".mid").querySelector(".tipbox"); if (!box) return; box.hidden = !box.hidden; btn.setAttribute("aria-expanded", !box.hidden); }
+function toggleTip(btn){ const mid = btn.closest(".mid"), box = mid?.querySelector(".tipbox"); if (!box) return; $("#tip-t").textContent = mid.querySelector(":scope > b")?.textContent || "Dica"; $("#tip-txt").textContent = box.textContent; openSheet("tip-dlg"); }
 
 /* ---------- telas ---------- */
 function coachTip(){
