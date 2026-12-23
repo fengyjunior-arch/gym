@@ -589,6 +589,7 @@ html,body{overscroll-behavior-y:none}
 .tw-one .tw-tile .tw-stats b{font-size:20px;line-height:1.1;font-weight:800}
 .tw-one .tw-tile .tw-stats i{font-style:normal;font-size:11px;letter-spacing:.02em;opacity:.85}
 .tw-one .tw-tile .tw-foot{font-size:12px}
+.tw-one .tw-tile .tw-stats i{white-space:nowrap}.tw-one .tw-tile .tw-stats .tw-up{font-style:normal;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap}
 .tw-arr{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.22);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
 .tw-arr:active{background:rgba(0,0,0,.38)}
 .tw-arr.prev{left:8px}.tw-arr.next{right:8px}
