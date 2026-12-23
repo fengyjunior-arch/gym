@@ -1,6 +1,6 @@
 // Service worker do Ironmind: guarda o app no aparelho para abrir rápido e sem internet.
-const CACHE = "ironmind-dicapop001";
-const SHELL = ["./", "index.html", "styles.css?v=dicapop001", "app.js?v=dicapop001", "shim.js?v=dicapop001", "desafios.js?v=dicapop001", "config.js?v=dicapop001",
+const CACHE = "ironmind-foco1l001";
+const SHELL = ["./", "index.html", "styles.css?v=foco1l001", "app.js?v=foco1l001", "shim.js?v=foco1l001", "desafios.js?v=foco1l001", "config.js?v=foco1l001",
   "lib/supabase.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

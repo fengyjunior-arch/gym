@@ -532,6 +532,19 @@ function exRow(ex, pct, opts = {}){
   return `<div class="exrow">${thumb(info, ex)}<div class="mid"><div class="meta">${lvlBars(+ex.nivel || info.nivel)}${opts.lib || opts.home || opts.edit ? "" : `<button class="mini" data-act="how" data-n="${esc(ex.nome)}">Como fazer</button>`}${tip && !opts.edit ? `<button class="mini" data-act="tip" aria-expanded="false">Dica</button>` : ""}${tools}</div>
     <b>${esc(ex.nome)}</b>${FOCO[ex.nome] ? `<span class="foco">Foco: ${FOCO[ex.nome]}</span>` : ""}<span class="rx">${rx}</span>${opts.edit && ex.ss ? `<span class="ss-on">Superset com o próximo</span>` : ""}${tip ? `<div class="tipbox" hidden>${esc(tip)}</div>` : ""}</div><div class="rec">${rec}</div></div>`;
 }
+/* foco em 1 linha: diminui a letra; se ainda não couber, tira o "(...)" do fim; por último "…" */
+function fitFoco(el){
+  if (!el.clientWidth) return;
+  const full = el.dataset.full || (el.dataset.full = el.textContent);
+  const fits = () => el.scrollWidth <= el.clientWidth + 1;
+  for (const txt of [full, full.replace(/\s*\([^)]*\)\s*$/, "")]) {
+    el.textContent = txt;
+    for (const f of [12, 11.5, 11, 10.5]) { el.style.fontSize = f + "px"; if (fits()) return; }
+  }
+}
+const focoRO = new ResizeObserver(es => es.forEach(e => fitFoco(e.target)));
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.matches(".exrow .foco") ? [n] : n.querySelectorAll(".exrow .foco")).forEach(el => focoRO.observe(el)); }))).observe(document.body, { childList: true, subtree: true });
+document.querySelectorAll(".exrow .foco").forEach(el => focoRO.observe(el));
 function toggleTip(btn){ const mid = btn.closest(".mid"), box = mid?.querySelector(".tipbox"); if (!box) return; $("#tip-t").textContent = mid.querySelector(":scope > b")?.textContent || "Dica"; $("#tip-txt").textContent = box.textContent; openSheet("tip-dlg"); }
 
 /* ---------- telas ---------- */
