@@ -858,6 +858,7 @@ function tab(name, sec){
   if (name !== "treino" && name !== "perfil") lastTab = name;
   const navName = name === "treino" ? "inicio" : name;
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === navName));
+  $("#open-profile").classList.toggle("on", name === "perfil"); topAv();
   PANELS.forEach(n => $("#p-"+n).hidden = n !== name);
   if (name !== "treino" && wk) try { cadStop(); } catch {}
   document.body.classList.toggle("playing", name === "treino"); document.body.classList.toggle("on-inicio", name === "inicio");
@@ -881,6 +882,9 @@ function navRestore(){
   if (v.n === "inicio") return;
   tab(v.n, v.s || undefined); if (v.y) setTimeout(() => window.scrollTo(0, v.y), 350);
 }
+/* Perfil agora fica no topo, do lado oposto da logomarca: bolinha com a inicial do nome. */
+function topAv(){ try { const n = (normProfile(state.profile).name || "").trim(); $("#top-av").textContent = n ? n.charAt(0).toUpperCase() : "";
+  $("#open-profile").classList.toggle("noname", !n); } catch {} }
 function renderPerfilHead(){
   const pf = normProfile(state.profile); $("#pf-av").textContent = (pf.name || "A").trim().charAt(0).toUpperCase();
   try { const X = xpState(); $("#pf-lv").textContent = `Nível ${X.L} · ${X.title} · ${X.xp.toLocaleString("pt-BR")} XP`; } catch {}
@@ -1000,7 +1004,7 @@ async function addPlan(plan, profile){
   renderAll(); tab("inicio");
 }
 $("#f-sex").addEventListener("change", () => { state.profile = { ...normProfile(state.profile), sex: $("#f-sex").value }; renderCycle(); renderToday(); renderHome(); });
-$("#save-profile").onclick = async () => { state.profile = readProfile(); renderCycle(); renderToday(); renderHome(); try { await store.set("perfil", state.profile); toast("Perfil salvo."); publishLeague(); } catch { toast("Não consegui salvar o perfil."); } };
+$("#save-profile").onclick = async () => { state.profile = readProfile(); topAv(); renderCycle(); renderToday(); renderHome(); try { await store.set("perfil", state.profile); toast("Perfil salvo."); publishLeague(); } catch { toast("Não consegui salvar o perfil."); } };
 $("#gen-basic").onclick = async () => { const p = readProfile(); await addPlan(basicPlan(p), p); toast("Plano criado e ativado."); };
 $("#gen").onclick = async () => {
   if (!sample) return;
@@ -2729,8 +2733,8 @@ showSec("progresso", SEC.progresso, true); showSec("treinos", SEC.treinos, true)
 
 /* ---------- deslizar o dedo para trocar de tela ----------
    Ordem: Início → Treinos (Meu plano, Programas, Exercícios) → Progresso (Resumo, Evolução, Corpo, Conquistas)
-   → Comunidade (Desafios, Liga, Amigos) → Perfil. Para a esquerda vai para a próxima, para a direita volta. */
-const SWIPE_SEQ = [["inicio"], ...["treinos","progresso","comunidade"].flatMap(g => GROUPS[g].map(s => [g, s])), ["perfil","menu"]];
+   → Comunidade (Desafios, Liga, Amigos). O Perfil abre pelo botão do topo; nele, deslizar para a direita volta. Para a esquerda vai para a próxima, para a direita volta. */
+const SWIPE_SEQ = [["inicio"], ...["treinos","progresso","comunidade"].flatMap(g => GROUPS[g].map(s => [g, s]))];
 const SWIPE_SKIP = "nav,input,textarea,select,canvas,.seg,.tw-one,.pl-one,.how,.player,.rt,.auth,.dz-scan,.cd-ov,.fim,.timer,.coach-fab,dialog,[data-noswipe]";
 let swT = null;
 function swCur(){ const n = PANELS.find(k => !$("#p-"+k).hidden) || "inicio"; return [n, GROUPS[n] ? SEC[n] : null]; }
@@ -2748,7 +2752,9 @@ document.addEventListener("touchend", e => { if (!swT) return; const p = e.chang
   if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || dt > 800) return;
   if (window.getSelection && String(window.getSelection()).length) return;
   const [n, s] = swCur(), dir = dx < 0 ? 1 : -1;
-  if (n === "perfil" && s !== "menu"){ if (dir < 0){ showSec("perfil", "menu"); window.scrollTo(0,0); swAnim("perfil", dir); } return; }
+  if (n === "perfil"){ if (dir > 0) return;
+    if (s !== "menu"){ showSec("perfil", "menu"); window.scrollTo(0,0); swAnim("perfil", dir); return; }
+    const back = lastTab || "inicio"; tab(back); swAnim(back, dir); return; }
   const i = SWIPE_SEQ.findIndex(([g, sec]) => g === n && (sec == null || sec === s)); if (i < 0) return;
   const nx = SWIPE_SEQ[i + dir]; if (!nx) return;
   const [g, sec] = nx;

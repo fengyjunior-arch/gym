@@ -894,3 +894,12 @@ body{overflow-x:hidden}
 .tipdlg h2{text-transform:none;font-size:22px;letter-spacing:0}
 .tipdlg p{margin:0;font-size:15.5px;line-height:1.55;color:var(--fg)}
 .tipdlg .btn{margin-top:6px;width:100%}
+
+/* Perfil no topo, do lado oposto da logomarca (menu inferior ficou com 4 itens) */
+header .row{flex-wrap:nowrap;align-items:center;gap:10px}
+.top-av{width:42px;height:42px;flex:none;padding:0;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;
+ background:radial-gradient(circle at 35% 30%,#ffb07a,#ff6a2a);color:#1a0d05;font:800 18px "Manrope",sans-serif;
+ box-shadow:0 0 0 2px #0f1115,0 0 0 3.5px rgba(255,138,76,.55),0 4px 14px rgba(255,122,61,.35);transition:box-shadow .2s,transform .15s}
+.top-av:active{transform:scale(.94)}
+.top-av.on{box-shadow:0 0 0 2px #0f1115,0 0 0 4px #ff8a4c,0 0 18px rgba(255,122,61,.7)}
+.top-av.noname span{width:20px;height:20px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E") center/contain no-repeat}
