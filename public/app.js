@@ -883,10 +883,28 @@ function navRestore(){
   tab(v.n, v.s || undefined); if (v.y) setTimeout(() => window.scrollTo(0, v.y), 350);
 }
 /* Perfil agora fica no topo, do lado oposto da logomarca: bolinha com a inicial do nome. */
-function topAv(){ try { const n = (normProfile(state.profile).name || "").trim(); $("#top-av").textContent = n ? n.charAt(0).toUpperCase() : "";
-  $("#open-profile").classList.toggle("noname", !n); } catch {} }
+function topAv(){ try { const n = (normProfile(state.profile).name || "").trim(), f = state.foto || "";
+  $("#top-av").textContent = n && !f ? n.charAt(0).toUpperCase() : "";
+  const b = $("#open-profile"); b.classList.toggle("noname", !n && !f); b.classList.toggle("has-foto", !!f);
+  b.style.backgroundImage = f ? `url("${f}")` : ""; } catch {} }
+/* Foto de perfil: a pessoa escolhe uma imagem, o app corta em quadrado, diminui (256 px) e salva junto dos dados dela. */
+try { state.foto = localStorage.getItem("im:foto") || ""; } catch { state.foto = ""; }
+function fotoShow(){ const a = $("#pf-av"); if (!a) return; const f = state.foto || "";
+  a.style.backgroundImage = f ? `url("${f}")` : ""; a.classList.toggle("has-foto", !!f);
+  if (f) a.textContent = ""; else a.textContent = (normProfile(state.profile).name || "A").trim().charAt(0).toUpperCase();
+  $("#pf-foto-trocar").textContent = f ? "Trocar foto" : "Colocar foto"; $("#pf-foto-tirar").hidden = !f; topAv(); }
+async function fotoSave(f){ state.foto = f || ""; try { f ? localStorage.setItem("im:foto", f) : localStorage.removeItem("im:foto"); } catch {}
+  fotoShow(); try { await store.set("foto", f || null); toast(f ? "Foto salva." : "Foto removida."); } catch { toast("Não consegui salvar a foto."); } }
+function fotoLer(file){ return new Promise((ok, bad) => { const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { const S = 256, c = document.createElement("canvas"); c.width = c.height = S; const m = Math.min(img.naturalWidth, img.naturalHeight);
+    c.getContext("2d").drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, S, S); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .85)); };
+  img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("img")); }; img.src = url; }); }
+$("#pf-av").onclick = $("#pf-foto-trocar").onclick = () => { $("#pf-foto-in").value = ""; $("#pf-foto-in").click(); };
+$("#pf-foto-in").onchange = async e => { const f = e.target.files?.[0]; if (!f) return;
+  try { await fotoSave(await fotoLer(f)); } catch { toast("Não consegui abrir essa imagem. Tente outra."); } };
+$("#pf-foto-tirar").onclick = () => fotoSave("");
 function renderPerfilHead(){
-  const pf = normProfile(state.profile); $("#pf-av").textContent = (pf.name || "A").trim().charAt(0).toUpperCase();
+  const pf = normProfile(state.profile); fotoShow();
   try { const X = xpState(); $("#pf-lv").textContent = `Nível ${X.L} · ${X.title} · ${X.xp.toLocaleString("pt-BR")} XP`; } catch {}
 }
 document.querySelectorAll(".seg").forEach(bar => bar.onclick = e => { const b = e.target.closest("[data-s]"); if (b){ showSec(bar.dataset.g, b.dataset.s); window.scrollTo(0,0); } });
@@ -2714,6 +2732,7 @@ showSec("progresso", SEC.progresso, true); showSec("treinos", SEC.treinos, true)
     const [pf, pls, old, ss, ms] = await Promise.all([store.get("perfil"), store.get("planos"), store.get("plano"), store.sessions(), store.get("medidas")]);
     state.measures = Array.isArray(ms) ? ms : [];
     if (pf){ state.profile = pf; fillProfile(pf); }
+    try { const ft = await store.get("foto"); if (ft !== undefined){ state.foto = ft || ""; try { ft ? localStorage.setItem("im:foto", ft) : localStorage.removeItem("im:foto"); } catch {} } topAv(); } catch {}
     if (pls?.lista?.length){ state.plans = pls.lista; state.activeId = pls.ativo; }
     else if (old?.dias?.length){ old.id = old.id || "p1"; old.fonte = old.fonte || "rapido"; state.plans = [old]; state.activeId = old.id; await savePlans(); }
     state.sessions = ss || []; const have = new Set(state.sessions.map(x => x.date)); PENDING.forEach(x => { if (!have.has(x.date)) state.sessions.push(x); }); state.sessions.sort((a,b) => a.date.localeCompare(b.date));
