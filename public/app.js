@@ -745,14 +745,16 @@ function renderProgress(){
   $("#wk-label").textContent = wkOffset === 0 ? "Esta semana" : `${a.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})} a ${b.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}`;
   $("#wk-next").disabled = wkOffset >= 0;
   const st = streakWeeks(); $("#pr-streak").textContent = st ? `Sequência: ${st} ${st>1?"semanas":"semana"}` : "Comece sua sequência";
-  // concluídos
-  const base = selDay ? S.filter(inSel) : S, list = base.slice().reverse().slice(0, showAllDone || selDay ? 60 : 3);
-  $("#pr-more").textContent = showAllDone ? "Ver menos" : "Ver todos"; $("#pr-more").hidden = !!selDay || S.length <= 3;
-  $("#pr-done").innerHTML = list.length ? list.map(s => { const ms = sessMuscles(s), idx = S.indexOf(s);
-    return `<div class="done-card"><div class="row between"><div><b>${esc(s.dia)}</b><div class="note">${new Date(s.date).toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"short",year:"numeric"})}</div></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-card="${idx}">Cartão</button><button class="btn sm" data-rep="${idx}">Repetir</button></div></div>
-      <div class="mmaps">${ms.slice(0,5).map(m => `<figure><span>${MUSC[m]}</span>${bodySVG(VIEW[m], {[m]:"var(--accent)"}, MUSC[m])}</figure>`).join("")}</div>
-      <div class="dstats"><div><b>${sessDur(s)} min</b><span>Duração${s.dur?"":" (estim.)"}</span></div><div><b>${Math.round(sessVol(s)).toLocaleString("pt-BR")} kg</b><span>Volume</span></div><div><b>${sessKcal(s)}</b><span>Kcal (estim.)</span></div></div>
-      <div class="note">${s.exercicios.map(e => esc(e.nome)).join(" · ")}</div></div>`; }).join("") : `<p class="note">${selDay ? `Nenhum treino em ${esc(selDay.label)}` : "Nenhum treino concluído ainda. Toque em “Iniciar treino” no Início."}</p>`;
+  // concluídos: gráfico da semana (mesma semana do calendário)
+  $("#pr-more").hidden = true;
+  const wkDays = Array.from({length:7}, (_,i) => { const d = new Date(a); d.setDate(d.getDate()+i);
+    const ss = S.filter(s => new Date(s.date).toDateString() === d.toDateString());
+    return { d, ss, vol: ss.reduce((t,s) => t + sessVol(s), 0) }; });
+  const wkMax = Math.max(1, ...wkDays.map(x => x.vol)), wkN = wkDays.reduce((t,x) => t + x.ss.length, 0), wkTot = wkDays.reduce((t,x) => t + x.vol, 0);
+  const wkTag = s => { const w = String(s.dia||"").trim().split(/\s+/).pop() || ""; return esc(w.length <= 3 ? w : w[0].toUpperCase()); };
+  $("#pr-wksum").innerHTML = `<b>${wkN}</b> ${wkN===1?"treino":"treinos"} · ${Math.round(wkTot).toLocaleString("pt-BR")} kg`;
+  $("#pr-done").innerHTML = `<div class="wk-chart">${wkDays.map((x,i) => { const on = x.ss.length > 0, last = on ? x.ss[x.ss.length-1] : null;
+    return `<button class="wk-col${on?" on":""}${x.d.toDateString()===todayKey?" today":""}"${on?` data-card="${S.indexOf(last)}"`:" disabled"} aria-label="${x.d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}${on?": "+x.ss.map(s=>esc(s.dia)).join(", ")+", "+Math.round(x.vol).toLocaleString("pt-BR")+" kg":": sem treino"}"><span class="wk-tag">${on?x.ss.map(wkTag).join("+"):""}</span><span class="wk-bar" style="height:${on?Math.max(18,Math.round(x.vol/wkMax*100)):6}px"></span><span class="wk-dw">${DOW[i][0].toUpperCase()}</span></button>`; }).join("")}</div>`;
   renderMeasures(); renderReports();
   const names = [...new Set(S.flatMap(s => s.exercicios.filter(e => e.sets.some(x=>+x.kg)).map(e => e.nome)))];
   const sel = $("#g-ex"), cur = sel.value;
