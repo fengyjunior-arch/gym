@@ -579,7 +579,7 @@ function renderHome(){
   $("#h-list").innerHTML = d.exercicios.map(e => exRow(e, pct, { home:true })).join("") || `<p class="note">Nenhum exercício neste dia. Adicione em Rotinas.</p>`;
 }
 /* planos: um cartão por vez, começando pelo ativo; setas, deslize e bolinhas */
-const planSrc = p => p.fonte==="ia"?"gerado pela IA":p.fonte==="proprio"?"montado por você":p.fonte==="rapido"?"plano rápido":p.fonte==="pronto"?"programa pronto":"exemplo";
+const planSrc = p => p.fonte==="ia"?"gerado pela IA":p.fonte==="proprio"?"montado por você":p.fonte==="rapido"?"plano rápido":p.fonte==="auto"?"automático":p.fonte==="pronto"?"programa pronto":"exemplo";
 function renderPlanCard(P){
   const box = $("#plans"); if (!box) return; P = P || activePlan(); if (!P) return;
   const n = state.plans.length; let i = state.plans.findIndex(p => p.id === state.planView); if (i < 0){ i = state.plans.findIndex(p => p.id === P.id); state.planView = P.id; }
@@ -611,7 +611,7 @@ function renderRoutines(){
   if (state.rDay >= P.dias.length) state.rDay = 0;
   renderPlanCard(P);
   $("#r-name").textContent = P.nome;
-  $("#r-src").textContent = P.fonte === "ia" ? "Gerado pela IA" : P.fonte === "proprio" ? "Meu plano" : P.fonte === "rapido" ? "Plano rápido" : P.fonte === "pronto" ? "Programa pronto" : "Exemplo";
+  $("#r-src").textContent = P.fonte === "ia" ? "Gerado pela IA" : P.fonte === "proprio" ? "Meu plano" : P.fonte === "rapido" ? "Plano rápido" : P.fonte === "auto" ? "Automático" : P.fonte === "pronto" ? "Programa pronto" : "Exemplo";
   $("#r-src").className = "tag" + (P.fonte === "ia" ? " ok" : "");
   $("#r-days").innerHTML = P.dias.map((d,i) => `<button class="chip" data-day="${i}" aria-pressed="${i===state.rDay}">${esc(d.nome)}</button>`).join("") + (P.dias.length < 7 ? `<button class="chip" data-day-add="1" aria-label="Adicionar um treino ao plano">+ Treino</button>` : "");
   const d = P.dias[state.rDay], fz = dayFoco(d); $("#r-day").textContent = d.nome;
@@ -919,9 +919,9 @@ document.querySelector("nav").onclick = e => { const b = e.target.closest("butto
 $("#open-profile").onclick = () => tab("perfil", "menu");
 $("#close-profile").onclick = () => showSec("perfil", "menu");
 $("#h-plans").onclick = () => tab("rotinas");
-$("#new-plan").onclick = () => { const bx = $("#np-box"); bx.hidden = !bx.hidden; $("#np-form").hidden = true; };
-$("#np-quick").onclick = () => { $("#np-box").hidden = true; tab("perfil"); showSec("perfil", "dados"); };
-$("#np-own").onclick = () => { $("#np-form").hidden = false; $("#np-name").focus(); };
+$("#new-plan").onclick = () => { const bx = $("#np-box"); bx.hidden = !bx.hidden; $("#np-form").hidden = true; $("#np-auto").hidden = true; npPick(true); };
+$("#np-quick").onclick = () => naOpen();
+$("#np-own").onclick = () => { npPick(true); $("#np-auto").hidden = true; $("#np-form").hidden = false; $("#np-name").focus(); };
 $("#np-x").onclick = () => { $("#np-box").hidden = true; };
 $("#np-form").onsubmit = async e => { e.preventDefault();
   const nome = $("#np-name").value.trim().slice(0, 40) || "Meu plano", n = +$("#np-n").value || 3;
@@ -930,6 +930,110 @@ $("#np-form").onsubmit = async e => { e.preventDefault();
   state.plans = [plan, ...state.plans.filter(p => p.fonte !== "exemplo")]; state.activeId = plan.id; state.homeDay = null; state.rDay = 0;
   await savePlans(); $("#np-box").hidden = true; $("#np-form").reset(); renderAll(); renderLibrary(); tab("treinos", "plano");
   toast("Plano criado. Agora adicione os exercícios de cada treino."); };
+/* ---------- novo plano automático: objetivo -> dias -> músculos -> prévia ---------- */
+const NA_GOALS = [["emagrecimento","Perder peso"],["hipertrofia","Ganhar massa (hipertrofia)"],["definicao","Definição"],["forca","Força"],["condicionamento","Condicionamento"],["resistencia","Resistência"],["saude","Saúde e postura"]];
+const NA_FOCOS = {
+  peito:["Meio do peito","Parte de cima do peito","Parte de baixo do peito"],
+  costas:["Largura das costas (dorsal)","Meio das costas (espessura)","Costas (geral)","Lombar"],
+  ombros:["Ombro todo","Lateral do ombro","Parte de trás do ombro","Frente do ombro"],
+  biceps:["Bíceps todo","Cabeça longa (pico do bíceps)","Cabeça curta (parte de dentro)","Braquial e antebraço"],
+  triceps:["Cabeça longa (parte de trás/cima)","Cabeça lateral (parte de fora)","Tríceps todo","Tríceps e peito"],
+  trapezio:["Trapézio","Meio das costas (espessura)"],
+  antebraco:["Antebraço","Braquial e antebraço"],
+  abdomen:["Parte de cima do abdômen","Parte de baixo do abdômen","Laterais (oblíquos)","Core inteiro (estabilização)","Abdômen todo"],
+  pernas:["Frente da coxa (quadríceps)","Parte de trás da coxa","Coxa e glúteo","Posterior e glúteo","Parte de dentro da coxa (adutores)"],
+  gluteos:["Glúteo inteiro (glúteo máximo)","Lateral do glúteo (glúteo médio)"],
+  panturrilha:["Parte de cima da panturrilha (gastrocnêmio)","Parte de baixo da panturrilha (sóleo)"]
+};
+const NA_GROUP = { peito:"push", ombros:"push", triceps:"push", costas:"pull", biceps:"pull", trapezio:"pull", antebraco:"pull", pernas:"legs", gluteos:"legs", panturrilha:"legs" };
+const NA_EXTRA = ["abdomen","cardio","mobilidade"], NA_BIG = ["peito","costas","pernas","gluteos"];
+const na = { goal:"", days:0, musc:[], seed:0, plan:null };
+function naSplit(sel, n){
+  const main = Object.keys(CATS).filter(m => sel.includes(m) && !NA_EXTRA.includes(m)), extra = NA_EXTRA.filter(m => sel.includes(m));
+  const G = ["push","pull","legs"].map(g => main.filter(m => NA_GROUP[m] === g)).filter(g => g.length);
+  const upper = main.filter(m => NA_GROUP[m] !== "legs"), legs = main.filter(m => NA_GROUP[m] === "legs");
+  let T;
+  if (!main.length) T = [[]];
+  else if (n === 1 || main.length <= 3 || G.length === 1) T = [main];
+  else if (G.length === 2) T = G;
+  else if (n === 2 || n === 4) T = [upper, legs];
+  else if (n === 5) T = [...G, upper, legs];
+  else T = G;
+  const days = Array.from({ length:n }, (_, i) => [...T[(n === 5 && G.length === 3) ? i : i % T.length]]);
+  if (n === 7 && G.length === 3 && T.length === 3) days[6] = [...main];
+  /* abdômen, cardio e mobilidade: dia sim, dia não (ou todo dia se só eles foram escolhidos) */
+  extra.forEach((m, j) => days.forEach((d, i) => { if (!main.length || n === 1 || (i + j) % 2 === 0) d.push(m); }));
+  return days;
+}
+function naCounts(ms, B){
+  const c = Object.fromEntries(ms.map(m => [m, 1])), main = ms.filter(m => !NA_EXTRA.includes(m));
+  if (!main.length){ let k = 0; while (ms.length && ms.reduce((a,m) => a + c[m], 0) < B && k++ < 20){ const m = ms[k % ms.length]; if (c[m] < 3) c[m]++; } return c; }
+  const cap = m => Math.max(Math.ceil(B / Math.max(1, main.length)), NA_BIG.includes(m) ? 4 : m === "ombros" ? 3 : 2);
+  const order = [...main.filter(m => NA_BIG.includes(m)), ...main.filter(m => m === "ombros"), ...main.filter(m => !NA_BIG.includes(m) && m !== "ombros")];
+  let tot = ms.length, guard = 0;
+  while (tot < B && guard++ < 40){ const m = order.find(x => c[x] < cap(x) && c[x] === Math.min(...order.filter(y => c[y] < cap(y)).map(y => c[y]))); if (!m) break; c[m]++; tot++; }
+  return c;
+}
+function naBuild(){
+  const pf = normProfile(state.profile), goal = na.goal || "hipertrofia", [s, r, d] = RX[goal] || RX.hipertrofia, n = na.days || 3;
+  const B = (+pf.min || 45) <= 30 ? 4 : (+pf.min <= 60 ? 6 : 7), lvl = pf.level === "iniciante" ? 3 : 5;
+  let seed = na.seed * 9301 + 49297; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const order = new Map(LIBRARY.map((e, i) => [e.nome, i]));
+  const rank = e => (SITE_SET.has(e.nome.toLowerCase()) ? 0 : e.fedb ? 3000 : 6000) + (e.gifOnly || e.custom ? 3000 : 0) + (order.get(e.nome) || 0);
+  const pool = m => libVis().filter(e => catsOf(e).includes(m) && hasEquip(e.equip, pf.equip) && (+e.nivel || 1) <= lvl
+    && (["trapezio","antebraco"].includes(m) || !/encolhimento|depress[aã]o|suspens[aã]o|punho/i.test(e.nome))).sort((a,b) => rank(a) - rank(b));
+  const pools = {}, cur = {}, used = new Set(); let dayUsed = new Set();
+  const pick = (m, foco) => { pools[m] ||= pool(m);
+    const good = e => SITE_SET.has(e.nome.toLowerCase()) && !e.gifOnly && !e.custom;
+    const fit = e => !dayUsed.has(e.nome) && (foco === null || (FOCO[e.nome] === foco && good(e)));
+    let c = pools[m].filter(e => fit(e) && !used.has(e.nome) && (foco !== null || good(e)));
+    if (!c.length) c = pools[m].filter(e => fit(e) && good(e));
+    if (!c.length && foco === null) c = pools[m].filter(e => fit(e) && !used.has(e.nome));
+    if (!c.length) return null; const e = c[na.seed ? Math.floor(rnd() * Math.min(4, c.length)) : 0]; used.add(e.nome); dayUsed.add(e.nome); return e; };
+  const pri = m => NA_BIG.indexOf(m) >= 0 ? NA_BIG.indexOf(m) : m === "ombros" ? 4 : NA_EXTRA.includes(m) ? 10 + NA_EXTRA.indexOf(m) : 5;
+  const split = naSplit(na.musc, n).map(ms => ms.sort((a, b) => pri(a) - pri(b)));
+  const dias = split.map((ms, i) => { const cnt = naCounts(ms, Math.min(8, Math.max(B, ms.length + 2))), ex = []; dayUsed = new Set();
+    for (const m of ms){ const F = NA_FOCOS[m];
+      for (let k = 0; k < cnt[m]; k++){ let e = null;
+        if (F){ for (let t = 0; t < F.length && !e; t++){ cur[m] = ((cur[m] ?? -1) + 1) % F.length; e = pick(m, F[cur[m]]); } }
+        if (!e) e = pick(m, null);
+        if (e) ex.push({ nome:e.nome, series:s, reps: m === "cardio" ? "30-45s" : m === "mobilidade" ? "30s" : /prancha|hollow/i.test(e.nome) ? "30-45s" : r, descanso:d, dica:e.dica, musculo:e.musc, nivel:e.nivel }); } }
+    const warm = goal === "mobilidade" ? WARM.mobilidade : WARM.default;
+    return { nome:"Treino " + "ABCDEFG"[i], foco: ms.filter(m => !NA_EXTRA.includes(m) || ms.every(x => NA_EXTRA.includes(x))).map(m => CATS[m]).join(", ") || "Corpo inteiro", exercicios:ex, aquecimento:warm, finalizacao:FINISH[goal] || "" }; });
+  const gl = (NA_GOALS.find(g => g[0] === goal) || [0, GOALS[goal]])[1].replace(/ \(.*\)/, "");
+  return { nome:`${gl} ${n}x por semana`, dias, observacoes:"Plano automático: cada músculo foi dividido em focos diferentes ao longo da semana. Aumente a carga quando completar todas as séries no topo da faixa de repetições.", fonte:"auto" };
+}
+function naRender(){
+  $("#na-goal").innerHTML = NA_GOALS.map(([k,t]) => `<button class="chip" type="button" data-ng="${k}" aria-pressed="${na.goal === k}">${t}</button>`).join("");
+  $("#na-days").innerHTML = [1,2,3,4,5,6,7].map(k => `<button class="chip" type="button" data-nd="${k}" aria-pressed="${na.days === k}">${k}</button>`).join("");
+  $("#na-musc").innerHTML = Object.entries(CATS).map(([k,t]) => `<button class="chip" type="button" data-nm="${k}" aria-pressed="${na.musc.includes(k)}">${t}</button>`).join("");
+  $("#na-all").textContent = na.musc.length === Object.keys(CATS).length ? "Desmarcar todos" : "Marcar todos";
+  $("#na-s2").hidden = !na.goal; $("#na-s3").hidden = !na.days;
+  $("#na-ver").disabled = !(na.goal && na.days && na.musc.length);
+  const P = na.plan; $("#na-prev").hidden = !P; $(".na-go").hidden = !!P;
+  ["#na-s1","#na-s2","#na-s3"].forEach(id => $(id).classList.toggle("na-dim", !!P));
+  if (!P) return;
+  $("#na-pname").textContent = P.nome;
+  const tot = P.dias.reduce((a, x) => a + x.exercicios.length, 0);
+  $("#na-pinfo").textContent = `${P.dias.length} treino${P.dias.length > 1 ? "s" : ""} · ${tot} exercícios · ${P.dias[0]?.exercicios[0]?.series || ""} séries de ${P.dias[0]?.exercicios.find(e => !/s$/.test(e.reps))?.reps || P.dias[0]?.exercicios[0]?.reps || ""} reps. Nada foi salvo ainda.`;
+  $("#na-pdays").innerHTML = P.dias.map(x => `<div class="na-day"><div class="na-dh"><b>${esc(x.nome)}</b><span>${esc(x.foco)}</span></div>${x.exercicios.map((e, i) => `<div class="ed-row"><span class="ed-n">${i+1}</span><div class="ed-mid"><b>${esc(e.nome)}</b><span>${focoOf(e.nome) ? `<em class="ed-foco">${esc(focoOf(e.nome))}</em> · ` : `<em class="ed-foco">${esc(CATS[catsOf(LIBMAP.get(e.nome.toLowerCase()) || {})[0]] || "")}</em> · `}${esc(e.series)} × ${esc(e.reps)}</span></div></div>`).join("") || `<p class="note">Nenhum exercício encontrado com o seu equipamento.</p>`}</div>`).join("");
+}
+function npPick(own){ $("#np-own").classList.toggle("primary", own); $("#np-quick").classList.toggle("primary", !own); }
+function naOpen(){ npPick(false); na.goal = ""; na.days = 0; na.musc = []; na.seed = 0; na.plan = null; $("#np-form").hidden = true; $("#np-auto").hidden = false; naRender(); }
+$("#np-auto").onclick = async e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.ng){ na.goal = b.dataset.ng; na.plan = null; }
+  else if (b.dataset.nd){ na.days = +b.dataset.nd; na.plan = null; }
+  else if (b.dataset.nm){ const k = b.dataset.nm; na.musc = na.musc.includes(k) ? na.musc.filter(x => x !== k) : [...na.musc, k]; na.plan = null; }
+  else if (b.id === "na-all"){ na.musc = na.musc.length === Object.keys(CATS).length ? [] : Object.keys(CATS); na.plan = null; }
+  else if (b.id === "na-ver"){ na.seed = 0; na.plan = naBuild(); naRender(); $("#na-prev").scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+  else if (b.id === "na-again"){ na.seed++; na.plan = naBuild(); }
+  else if (b.id === "na-back"){ na.plan = null; }
+  else if (b.id === "na-x"){ $("#np-box").hidden = true; return; }
+  else if (b.id === "na-apply"){ const plan = { ...na.plan, id:"p" + Date.now(), criado:new Date().toISOString() };
+    state.plans = [plan, ...state.plans.filter(p => p.fonte !== "exemplo")]; state.activeId = plan.id; state.planView = plan.id; state.homeDay = null; state.rDay = 0;
+    await savePlans(); $("#np-box").hidden = true; na.plan = null; renderAll(); tab("treinos", "plano"); toast("Plano automático criado e ativado."); return; }
+  else return;
+  naRender(); };
 $("#h-days").onclick = e => { const b = e.target.closest("[data-day]"); if (b){ state.homeDay = +b.dataset.day; renderHome(); renderToday(); } };
 $("#h-list").onclick = e => { const b = e.target.closest('[data-act="tip"]'); if (b) toggleTip(b); };
 $("#h-start").onclick = () => startWorkout(state.homeDay ?? nextDayIdx());

@@ -16,7 +16,7 @@
 <link href="icons/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@600&amp;family=Manrope:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@600;700;800&amp;family=Barlow:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
-<link href="styles.css?v=descmini01" rel="stylesheet"/>
+<link href="styles.css?v=autoplano01" rel="stylesheet"/>
 </head>
 <body>
 <div class="auth" hidden="" id="auth">
@@ -73,7 +73,19 @@
 <section class="panel" hidden="" id="p-treinos"><div class="prsec seg" data-g="treinos" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button aria-selected="false" data-s="plano" role="tab">Meu plano</button><button aria-selected="false" data-s="programas" role="tab">Programas</button><button aria-selected="false" data-s="exercicios" role="tab">Exercícios</button></div><div class="card" data-sec="plano">
 <div class="row between"><h2>Seus planos</h2><button class="btn sm primary" id="new-plan">Novo plano</button></div>
 <div class="np-box" hidden="" id="np-box">
-<div class="np-opts"><button class="btn primary" id="np-own" type="button">Montar do zero</button><button class="btn" id="np-quick" type="button">Plano rápido pelo perfil</button></div>
+<div class="np-opts"><button class="btn primary" id="np-own" type="button">Montar do zero<small>Você escolhe os exercícios</small></button><button class="btn" id="np-quick" type="button">Automático<small>O app monta para você</small></button></div>
+<div class="np-auto" hidden="" id="np-auto">
+<div class="ed-step" id="na-s1"><span class="ed-lab">1 · Seu objetivo</span><div class="chips ed-chips" id="na-goal"></div></div>
+<div class="ed-step" hidden="" id="na-s2"><span class="ed-lab">2 · Quantos dias por semana</span><div class="chips ed-chips na-days" id="na-days"></div></div>
+<div class="ed-step" hidden="" id="na-s3"><span class="ed-lab">3 · Músculos que quer treinar na semana</span><div class="chips ed-chips" id="na-musc"></div><button class="link na-all" id="na-all" type="button">Marcar todos</button></div>
+<div class="row na-go" style="gap:8px"><button class="btn primary" disabled="" id="na-ver" type="button">Ver como fica</button><button class="btn" id="na-x" type="button">Cancelar</button></div>
+<div class="na-prev" hidden="" id="na-prev">
+<div class="row between"><h3 id="na-pname">Prévia</h3><button class="link" id="na-again" type="button">↻ Trocar exercícios</button></div>
+<p class="note" id="na-pinfo"></p>
+<div id="na-pdays"></div>
+<div class="row" style="gap:8px"><button class="btn primary" id="na-apply" type="button">Aplicar este plano</button><button class="btn" id="na-back" type="button">Ajustar</button></div>
+</div>
+</div>
 <form class="np-form" hidden="" id="np-form">
 <label for="np-name">Nome do plano<input id="np-name" maxlength="40" placeholder="Ex.: Meu treino de hipertrofia"/></label>
 <label for="np-n">Quantos treinos diferentes<select id="np-n"><option>1</option><option>2</option><option selected="">3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
@@ -540,7 +552,7 @@
 <div class="toast" hidden="" id="toast"></div>
 </div>
 <script src="lib/supabase.js"></script>
-<script src="config.js?v=descmini01"></script>
-<script src="shim.js?v=descmini01"></script>
+<script src="config.js?v=autoplano01"></script>
+<script src="shim.js?v=autoplano01"></script>
 </body>
 </html>

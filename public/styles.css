@@ -923,3 +923,17 @@ header .row{flex-wrap:nowrap;align-items:center;gap:10px}
 .pl-rm-bar{width:5px;height:22px;border-radius:3px;background:rgba(255,122,58,.25);display:flex;align-items:flex-end;overflow:hidden}
 .pl-rm-bar i{display:block;width:100%;background:var(--accent);border-radius:3px;transition:height .2s linear}
 @media (prefers-reduced-motion:no-preference){.pl-restmini:not([hidden]){animation:rmIn .3s ease-out}@keyframes rmIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}}
+
+/* novo plano: 2 opções + automático */
+.np-opts .btn small{display:block;margin-top:4px;font-family:var(--body,inherit);font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;opacity:.8}
+.np-auto{display:flex;flex-direction:column;gap:10px}
+.np-auto[hidden],.na-prev[hidden],.na-go[hidden]{display:none}
+.na-days .chip{min-width:40px;text-align:center}
+.na-all{align-self:flex-start;font-size:13px}
+.na-dim{opacity:.55}
+.na-prev{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.na-prev h3{margin:0}
+.na-day{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--surface)}
+.na-dh{display:flex;align-items:baseline;gap:8px;padding-bottom:4px}
+.na-dh b{font-size:15px;white-space:nowrap}
+.na-dh span{font-size:12px;color:var(--muted)}
