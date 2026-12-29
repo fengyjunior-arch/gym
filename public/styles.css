@@ -979,3 +979,12 @@ header .row{flex-wrap:nowrap;align-items:center;gap:10px}
 .wk-arw:disabled{color:var(--muted);opacity:.4;cursor:default}
 .week .dl{font-size:13px;font-weight:800;line-height:1;min-height:13px;color:var(--accent)}
 .week .day.goal .dl{display:none}
+
+/* Cartão do treino: botões só com ícone (cardic01) */
+.icbtn{width:40px;height:40px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer;transition:transform .12s,background .15s}
+.icbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icbtn:active{transform:scale(.92)}
+.icbtn.big{width:54px;height:54px}
+.icbtn.big svg{width:24px;height:24px}
+.icbtn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 4px 16px rgba(255,122,61,.28)}
+.icbtn:disabled{opacity:.45;cursor:default}
