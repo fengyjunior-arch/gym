@@ -843,16 +843,16 @@ function renderAll(){ renderHome(); renderRoutines(); renderPrograms(); renderTo
 /* ---------- navegação ---------- */
 const PANELS = ["inicio","treinos","progresso","comunidade","treino","perfil"];
 /* Cada menu de baixo tem suas seções (abas de cima). Nomes antigos continuam funcionando. */
-const GROUPS = { treinos:["plano","programas","exercicios"], progresso:["resumo","evolucao","corpo","conquistas"], comunidade:["desafios","liga","amigos"],
+const GROUPS = { treinos:["plano","programas","exercicios"], progresso:["resumo","evolucao","conquistas"], comunidade:["desafios","liga","amigos"],
   perfil:["menu","dados","cfg","ciclo","lembretes","backup","instalar","glossario","admin"] };
-const ALIAS = { rotinas:["treinos","plano"], exercicios:["treinos","exercicios"], recuperacao:["progresso","corpo"], desafios:["comunidade","desafios"], perfil:["perfil","dados"] };
+const ALIAS = { rotinas:["treinos","plano"], exercicios:["treinos","exercicios"], recuperacao:["progresso","evolucao"], corpo:["progresso","evolucao"], desafios:["comunidade","desafios"], perfil:["perfil","dados"] };
 const SEC = { treinos:"plano", progresso:"resumo", comunidade:"desafios", perfil:"menu" };
 try { Object.assign(SEC, JSON.parse(localStorage.getItem("forja:secs") || "{}"), { perfil:"menu" }); } catch {}
 let lastTab = "inicio"; document.body.classList.add("on-inicio");
-const SEC_RENDER = { plano:() => renderRoutines(), programas:() => renderRoutines(), exercicios:() => renderLibrary(), corpo:() => { renderRecovery(); renderProgress(); },
+const SEC_RENDER = { plano:() => renderRoutines(), programas:() => renderRoutines(), exercicios:() => renderLibrary(), evolucao:() => { renderRecovery(); renderProgress(); },
   desafios:() => window.renderDesafios?.(), admin:() => window.renderDesafios?.() };
 function showSec(g, sec, noRender){
-  const list = GROUPS[g]; if (!list) return; if (!list.includes(sec)) sec = list[0];
+  const list = GROUPS[g]; if (!list) return; if (g === "progresso" && sec === "corpo") sec = "evolucao"; if (!list.includes(sec)) sec = list[0];
   SEC[g] = sec; if (g !== "perfil") try { const o = { ...SEC }; delete o.perfil; localStorage.setItem("forja:secs", JSON.stringify(o)); } catch {}
   const P = $("#p-" + g);
   P.querySelectorAll(".seg [data-s]").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sec));
