@@ -942,3 +942,5 @@ header .row{flex-wrap:nowrap;align-items:center;gap:10px}
 
 /* recuperação com corpo de verdade */
 .bodies svg.breal{height:300px;width:auto;max-width:100%}
+.legend.legend-1l{flex-wrap:nowrap;justify-content:center;gap:10px;font-size:clamp(10px,2.9vw,11.5px);white-space:nowrap}
+.legend.legend-1l i{width:9px;height:9px;margin-right:4px}
