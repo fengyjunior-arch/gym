@@ -1,6 +1,6 @@
 // Service worker do Ironmind: guarda o app no aparelho para abrir rápido e sem internet.
-const CACHE = "ironmind-cardic01";
-const SHELL = ["./", "index.html", "styles.css?v=cardic01", "app.js?v=cardic01", "shim.js?v=cardic01", "desafios.js?v=cardic01", "config.js?v=cardic01",
+const CACHE = "ironmind-cardic02";
+const SHELL = ["./", "index.html", "styles.css?v=cardic02", "app.js?v=cardic02", "shim.js?v=cardic02", "desafios.js?v=cardic02", "config.js?v=cardic02",
   "lib/supabase.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
