@@ -858,6 +858,8 @@ nav button[aria-selected="true"] svg{filter:none!important;stroke-width:2.2!impo
 .sw-l{animation:swInL .26s ease-out}.sw-r{animation:swInR .26s ease-out}
 @media (prefers-reduced-motion:reduce){.sw-l,.sw-r{animation:none}}
 body{overflow-x:hidden}
+/* a animação do deslize não pode alargar a página (isso fazia o menu de baixo descer e voltar) */
+html,body,#app,.wrap{overflow-x:clip}
 
 /* Editar treino: lista minimalista e escolha músculo -> foco -> exercício */
 .ed-list{display:flex;flex-direction:column}
