@@ -911,3 +911,15 @@ header .row{flex-wrap:nowrap;align-items:center;gap:10px}
 .pf-foto-acts{display:flex;gap:14px;margin-top:6px}
 .pf-foto-btn{background:none;border:0;padding:0;color:var(--accent);font:700 13px "Manrope",sans-serif;cursor:pointer}
 .pf-foto-btn#pf-foto-tirar{color:var(--muted)}
+
+/* descanso minimizado na coluna da esquerda (ao abrir outro exercício durante o descanso) */
+.pl-restmini{width:40px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;border-radius:12px;border:1.5px solid var(--accent);background:rgba(255,122,58,.16);color:var(--accent);overflow:hidden}
+.pl-restmini button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.pl-rm-adj{height:30px;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;background:rgba(255,122,58,.18)!important}
+.pl-rm-adj:active{background:var(--accent)!important;color:var(--accent-ink,#111)!important}
+.pl-rm-open{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0 6px!important;border-block:1px solid rgba(255,122,58,.35)!important}
+.pl-rm-open svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.pl-rm-open b{font-family:var(--display);font-weight:800;font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
+.pl-rm-bar{width:5px;height:22px;border-radius:3px;background:rgba(255,122,58,.25);display:flex;align-items:flex-end;overflow:hidden}
+.pl-rm-bar i{display:block;width:100%;background:var(--accent);border-radius:3px;transition:height .2s linear}
+@media (prefers-reduced-motion:no-preference){.pl-restmini:not([hidden]){animation:rmIn .3s ease-out}@keyframes rmIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}}

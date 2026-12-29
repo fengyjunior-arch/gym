@@ -1169,7 +1169,7 @@ function startWorkout(i){
   try { draft = JSON.parse(localStorage.getItem("forja:draft")); ptNames(draft); } catch {}
   if (draft && draft.planoId === P.id && draft.diaIdx === i && Date.now() - draft.start < 6*36e5){ wk = draft; setTimeout(() => bigMsg("Bora continuar!", "Continuando o treino de onde você parou"), 400); }
   else { wk = { planoId:P.id, diaIdx:i, dia:d.nome, start:Date.now(), wait:true, cur:0, list:d.exercicios.map(e => mkEx(e, { planoId:P.id, diaIdx:i })), aquecimento:d.aquecimento||"", finalizacao:d.finalizacao||"" }; saveDraft(); }
-  state.workoutDay = i; rest = null; voiceCur = -1; keepAwake(true);
+  state.workoutDay = i; rest = null; restView(); voiceCur = -1; keepAwake(true);
   tab("treino"); renderPlayer(); clearInterval(wkTimer); wkTimer = setInterval(tickPlayer, 200); startPlayerAnim();
 }
 /* o treino só começa a contar quando a pessoa toca em "Iniciar treino" na tela do treino */
@@ -1215,7 +1215,7 @@ function bigNext(){
   let done = false; const close = () => { if (done) return; done = true; clearTimeout(h); ov.classList.add("out"); setTimeout(() => { ov.remove(); bigNext(); }, 300); };
   const h = setTimeout(close, 2200); ov.onclick = close;
 }
-function stopPlayer(){ cadStop(); clearInterval(wkTimer); cancelAnimationFrame(plRAF); rest = null; try { speechSynthesis.cancel(); } catch {} keepAwake(false); bgAudio(false); }
+function stopPlayer(){ cadStop(); clearInterval(wkTimer); cancelAnimationFrame(plRAF); rest = null; restView(); try { speechSynthesis.cancel(); } catch {} keepAwake(false); bgAudio(false); }
 function curEx(){ return wk?.list[wk.cur]; }
 function startPlayerAnim(){
   cancelAnimationFrame(plRAF); const t0 = performance.now(), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1238,9 +1238,10 @@ function tickPlayer(){
   const left = Math.max(0, Math.ceil((rest.end - Date.now())/1000));
   $("#pl-clock").textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
   $("#pl-bar").style.width = `${Math.max(0, Math.min(100, 100 * left / rest.total))}%`;
+  $("#pl-rm-t").textContent = $("#pl-clock").textContent; $("#pl-rm-bar").style.height = $("#pl-bar").style.width;
   if (left === 10 && rest.total > 15 && !rest.beeped[10]){ rest.beeped[10] = 1; say("Faltam dez segundos. Prepara."); }
   if (left <= 3 && left > 0 && !rest.beeped[left]){ rest.beeped[left] = 1; tone(660, .15, .18); say(ptInt(left), true); }
-  if (left <= 0){ rest = null; $("#pl-rest").hidden = true; tone(880, .25, .25); tone(1175, .45, .25, .28); goSay("Vai! "); cadBtn();
+  if (left <= 0){ rest = null; restView(); tone(880, .25, .25); tone(1175, .45, .25, .28); goSay("Vai! "); cadBtn();
     try { if (CFG.vibrar) navigator.vibrate?.([200,100,200]); } catch {}
     const go = $("#pl-go"); go.hidden = false; clearTimeout(go._h); go._h = setTimeout(() => go.hidden = true, 1400); }
 }
@@ -1253,11 +1254,17 @@ function placeRest(){
   Object.assign(r.style, { left: (cx - sz / 2) + "px", top: (cy - sz / 2) + "px", width: sz + "px", height: sz + "px", right: "auto", bottom: "auto" });
 }
 addEventListener("resize", placeRest);
+/* descanso minimizado: ao tocar em outro exercício da lista da direita, o cronômetro vira uma etiqueta pequena na coluna da esquerda */
+function restView(){
+  const big = $("#pl-rest"), mini = $("#pl-restmini"); if (!big || !mini) return;
+  big.hidden = !rest || !!rest.min; mini.hidden = !rest || !rest.min;
+  if (!big.hidden){ placeRest(); requestAnimationFrame(placeRest); }
+}
 function startRest(sec){
   const ex = curEx(), nextSet = ex?.sets.findIndex(s => !s.done);
-  cadStop(); rest = { end: Date.now() + sec*1000, total: sec, beeped:{} }; cadBtn();
+  cadStop(); rest = { end: Date.now() + sec*1000, total: sec, beeped:{}, ex: wk.cur, min: false }; cadBtn();
   $("#pl-next").textContent = nextSet >= 0 ? `Próximo: série ${nextSet+1} de ${ex.nome}` : (() => { const n = wk.list[nextExIdx()]; return n ? `Próximo: ${n.nome}` : ""; })();
-  $("#pl-rest").hidden = false; placeRest(); $("#pl-go").hidden = true; tickPlayer();
+  restView(); $("#pl-go").hidden = true; tickPlayer();
   say(`Descanse ${secSay(sec)}. ${nextSet >= 0 ? `Depois, ${ordF(nextSet)} série de ${ex.nome}.` : $("#pl-next").textContent.replace("Próximo:", "Depois, vem").replace(/\d+/g, m => ptInt(+m))}`, true);
 }
 function renderPlayer(){
@@ -1396,7 +1403,10 @@ $("#pl-finish").onclick = openEnd;
 $("#pl-exit").onclick = () => { if (wk && wk.list.some(e => e.sets.some(s => s.done))) openEnd(); else { clearDraft(); exitPlayer(); tab("inicio"); } };
 $("#pl-voice").onclick = () => { const on = !voiceOn(); VOICE_MEM = on; try { localStorage.setItem("forja:voice", on ? "1" : "0"); } catch {} renderPlayer(); renderCfg(); toast(on ? "Treino por voz ligado" : "Treino por voz desligado"); if (on){ voiceCur = wk ? wk.cur : -1; say(rest ? "Voz ligada." : "Voz ligada. " + exSay(curEx()), true); } else try { speechSynthesis.cancel(); } catch {} };
 $("#pl-sound").onclick = () => { const on = !soundOn(); try { localStorage.setItem("forja:sound", on ? "1" : "0"); } catch {} unlockAudio(); if (on) tone(880, .15); renderPlayer(); toast(on ? "Som ligado" : "Som desligado"); };
-$("#pl-thumbs").onclick = e => { const b = e.target.closest("button"); if (!b || Date.now() - thDrag.end < 400) return; if (b.id === "pl-add"){ openEdit(); return; } wk.cur = +b.dataset.i; saveDraft(); renderPlayer(); };
+$("#pl-thumbs").onclick = e => { const b = e.target.closest("button"); if (!b || Date.now() - thDrag.end < 400) return; if (b.id === "pl-add"){ openEdit(); return; } wk.cur = +b.dataset.i; if (rest) rest.min = wk.cur !== rest.ex; saveDraft(); renderPlayer(); restView(); };
+$("#pl-rm-open").onclick = () => { if (!rest) return; rest.min = false; restView(); };
+$("#pl-rm-plus").onclick = () => $("#pl-plus").click();
+$("#pl-rm-minus").onclick = () => $("#pl-minus").click();
 /* segurar uma miniatura e arrastar para mudar a ordem dos exercícios */
 const thDrag = { end:0 };
 (() => {
@@ -1451,7 +1461,7 @@ $("#pl-plus").onclick = () => { if (rest){ rest.end += 15000; rest.total += 15; 
 function notesBtn(){ const has = !!(curEx()?.nota || "").trim(), b = $("#pl-notes-btn"); b.classList.toggle("has", has); b.setAttribute("aria-label", has ? "Notas (este exercício tem nota)" : "Notas"); }
 $("#pl-notes-btn").onclick = () => { if (!curEx()) return; openSheet("pl-notes-dlg"); setTimeout(() => { const t = $("#pl-ex-note"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 50); };
 $("#pl-ex-note").oninput = e => { const ex = curEx(); if (!ex) return; ex.nota = e.target.value; notesBtn(); clearTimeout(e.target._t); e.target._t = setTimeout(saveDraft, 400); };
-$("#pl-skip").onclick = () => { rest = null; $("#pl-rest").hidden = true; goSay(""); cadBtn(); };
+$("#pl-skip").onclick = () => { rest = null; restView(); goSay(""); cadBtn(); };
 $("#pl-tip").onclick = () => { const b = $("#pl-tipbox"); b.hidden = !b.hidden; $("#pl-tip").setAttribute("aria-expanded", !b.hidden); };
 $("#pl-howto").onclick = () => { const ex = curEx(); if (ex) openHow(ex.nome); };
 $("#pl-edit-btn").onclick = openEdit;
