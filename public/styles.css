@@ -977,3 +977,5 @@ header .row{flex-wrap:nowrap;align-items:center;gap:10px}
 .wk-nav #wk-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;flex:1;min-width:0}
 .wk-arw{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);color:var(--accent);padding:0;cursor:pointer}
 .wk-arw:disabled{color:var(--muted);opacity:.4;cursor:default}
+.week .dl{font-size:13px;font-weight:800;line-height:1;min-height:13px;color:var(--accent)}
+.week .day.goal .dl{display:none}

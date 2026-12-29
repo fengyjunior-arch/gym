@@ -736,7 +736,8 @@ function renderProgress(){
   const cells = Array.from({length:7}, (_,i) => { const d = new Date(a); d.setDate(d.getDate()+i);
     const has = S.filter(s => new Date(s.date).toDateString() === d.toDateString());
     const isSel = selDay && selDay.kind === "d" && selDay.from === +d;
-    return `<button class="day${has.length?" on":""}${d.toDateString()===todayKey?" today":""}" data-i="${i}" aria-pressed="${!!isSel}" aria-label="${d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}${has.length?": "+has.map(s=>esc(s.dia)).join(", "):""}"><span class="dw">${DOW[i]}</span><span class="dn">${d.getDate()}</span></button>`; }).join("");
+    const tag = s => { const w = String(s.dia||"").trim().split(/\s+/).pop() || ""; return esc(w.length <= 3 ? w : w[0].toUpperCase()); };
+    return `<button class="day${has.length?" on":""}${d.toDateString()===todayKey?" today":""}" data-i="${i}"${has.length?` data-card="${S.indexOf(has[has.length-1])}"`:""} aria-pressed="${!!isSel}" aria-label="${d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}${has.length?": "+has.map(s=>esc(s.dia)).join(", "):""}"><span class="dw">${DOW[i]}</span><span class="dn">${d.getDate()}</span><span class="dl">${has.map(tag).join("+")}</span></button>`; }).join("");
   const wc = weekCount(wkOffset);
   $("#pr-week").innerHTML = cells + `<button class="day goal" data-i="w" aria-pressed="${!!(selDay && selDay.kind === "w" && selDay.from === +a)}" aria-label="Semana inteira"><span class="dw">Meta</span><span class="dn" style="color:${wc>=goal?"var(--ok)":"var(--fg)"}">${wc}/${goal}</span></button>`;
   $("#pr-sel").hidden = true; $("#pr-hint").hidden = true;
@@ -1191,6 +1192,8 @@ $("#how-close").onclick = closeHow; $("#how-back").onclick = closeHow;
 $("#wk-prev").onclick = () => { wkOffset--; selDay = null; renderProgress(); };
 $("#wk-next").onclick = () => { if (wkOffset < 0){ wkOffset++; selDay = null; renderProgress(); } };
 $("#pr-week").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return;
+  if (b.dataset.card){ openCard(state.sessions[+b.dataset.card]); return; }
+  if (b.dataset.i !== "w") return;
   const a = startOfWeek(Date.now()); a.setDate(a.getDate() + wkOffset*7);
   let next;
   if (b.dataset.i === "w"){ const z = new Date(a); z.setDate(z.getDate()+7); const y = new Date(z); y.setDate(y.getDate()-1);
