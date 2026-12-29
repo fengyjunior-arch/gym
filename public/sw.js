@@ -1,6 +1,6 @@
 // Service worker do Ironmind: guarda o app no aparelho para abrir rápido e sem internet.
-const CACHE = "ironmind-semcorpo01";
-const SHELL = ["./", "index.html", "styles.css?v=semcorpo01", "app.js?v=semcorpo01", "shim.js?v=semcorpo01", "desafios.js?v=semcorpo01", "config.js?v=semcorpo01",
+const CACHE = "ironmind-achic01";
+const SHELL = ["./", "index.html", "styles.css?v=achic01", "app.js?v=achic01", "shim.js?v=achic01", "desafios.js?v=achic01", "config.js?v=achic01",
   "lib/supabase.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-64.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

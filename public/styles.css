@@ -944,3 +944,21 @@ header .row{flex-wrap:nowrap;align-items:center;gap:10px}
 .bodies svg.breal{height:300px;width:auto;max-width:100%}
 .legend.legend-1l{flex-wrap:nowrap;justify-content:center;gap:10px;font-size:clamp(10px,2.9vw,11.5px);white-space:nowrap}
 .legend.legend-1l i{width:9px;height:9px;margin-right:4px}
+
+/* conquistas: ícones laranja próprios (2026-12-29) */
+.ach{grid-template-columns:52px minmax(0,1fr);gap:14px}
+.ach-b{width:48px;height:53px;filter:none}
+.ach-b svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ach-b svg.i{inset:auto;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ach-b svg.i *{fill:none;stroke:inherit}
+.ach-b.t0 path.hx{fill:#1d2128;stroke:#2f353e;stroke-width:1.5}.ach-b.t0 .i{stroke:#59606b}
+.ach-b.t1 path.hx{fill:#1c1714;stroke:#ff7a3d;stroke-width:1.5;stroke-opacity:.55}.ach-b.t1 .i{stroke:#ff9a5c;opacity:.8}
+.ach-b.t2 path.hx{fill:#24180f;stroke:#ff7a3d;stroke-width:2}.ach-b.t2 .i{stroke:#ff8a4a}
+.ach-b.t3 path.hx{fill:url(#achgS);stroke:#ff8a4a;stroke-width:2}.ach-b.t3 .i{stroke:#ffb07a}
+.ach-b.t4 path.hx{fill:url(#achgF);stroke:none}.ach-b.t4 .i{stroke:#1a0d05;stroke-width:2.1}
+.ach-b.t5 path.hx{fill:url(#achgF);stroke:#ffd2b0;stroke-width:1.5}.ach-b.t5 .i,.ach-b.t6 .i{stroke:#1a0d05;stroke-width:2.1}
+.ach-b.t6 path.hx{fill:url(#achgF);stroke:#fff1e6;stroke-width:1.8}
+.ach-b path.in{fill:none;stroke:#1a0d05;stroke-opacity:.4;stroke-width:1.2}
+.ach.got .ach-b.t1,.ach.got .ach-b.t2{filter:drop-shadow(0 0 4px rgba(255,122,61,.25))}
+.ach.got .ach-b.t3,.ach.got .ach-b.t4{filter:drop-shadow(0 0 7px rgba(255,122,61,.45))}
+.ach.got .ach-b.t5,.ach.got .ach-b.t6{filter:drop-shadow(0 0 12px rgba(255,122,61,.7))}

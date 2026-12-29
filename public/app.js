@@ -1860,6 +1860,17 @@ const ACH = [
   { k:"prs", t:"Recordista", ic:"🏆", tiers:[1,5,10,25,50,100], un:v => `${v} ${v>1?"recordes":"recorde"}`, d:"Recordes pessoais quebrados" },
   { k:"vol", t:"Toneladas", ic:"🏋️", tiers:[10000,50000,100000,250000,500000,1000000], un:v => `${Math.floor(v/1000).toLocaleString("pt-BR")} t`, d:"Peso total levantado (carga × repetições)" },
 ];
+/* ícones próprios das conquistas: linha laranja 24x24 dentro do hexágono; o selo enche de laranja conforme o nível (t0 bloqueado … t6 Lenda) */
+const ACH_IC = {
+  treinos:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/><path d="m9 15 2 2 4-4"/>',
+  seq:'<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.6 2.6-5.6 3.6-8.9 1.9 1.2 2.9 3 2.9 5 1-.6 1.7-1.7 1.9-3 2 1.6 3.6 4.2 3.6 6.9C17.5 18.4 15.9 21 12 21z"/><path d="M12 21c-1.5 0-2.6-1.1-2.6-2.6 0-1.6 1.3-2.4 2.6-4 1.3 1.6 2.6 2.4 2.6 4 0 1.5-1.1 2.6-2.6 2.6z"/>',
+  meta:'<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4.2"/><circle cx="11" cy="13" r=".6"/><path d="m11 13 7.5-7.5M16 4l.2 3.8 3.8.2"/>',
+  prs:'<path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5v1.5a3 3 0 0 0 3 3M16.5 6h3v1.5a3 3 0 0 1-3 3M12 13.5V17M8.5 20.5h7M9.5 17h5v3.5h-5z"/><path d="m10.4 8.4 1.6-1.6 1.6 1.6M12 6.9v3.6"/>',
+  vol:'<path d="M2.5 12h19"/><rect x="5" y="7" width="3" height="10" rx="1"/><rect x="16" y="7" width="3" height="10" rx="1"/><rect x="2.5" y="9" width="2.5" height="6" rx=".8"/><rect x="19" y="9" width="2.5" height="6" rx=".8"/>'
+};
+function achBadge(k, n){
+  return `<div class="ach-b t${n}" aria-hidden="true"><svg class="hxs" viewBox="0 0 48 53"><path class="hx" d="M24 2 45 14v25L24 51 3 39V14z"/>${n >= 5 ? `<path class="in" d="M24 7 40.5 16.5v20L24 46 7.5 36.5v-20z"/>` : ""}</svg><svg class="i" viewBox="0 0 24 24">${ACH_IC[k] || ""}</svg></div>`;
+}
 const TIER_NAMES = ["Bronze","Prata","Ouro","Platina","Diamante","Lenda"];
 function achState(){
   const goal = +normProfile(state.profile).days || 3, S = state.sessions.slice().sort((a,b) => a.date.localeCompare(b.date));
@@ -1882,7 +1893,7 @@ function renderAch(){
     const n = a.tiers.filter((t,i) => earned[a.k+i]).length, next = a.tiers[n], prevT = n ? a.tiers[n-1] : 0;
     const pct = next ? Math.max(0, Math.min(100, (cur[a.k] - prevT) / (next - prevT) * 100)) : 100;
     const pips = a.tiers.map((t,i) => `<span class="pip${earned[a.k+i] ? " on" : ""}" title="${TIER_NAMES[i]}: ${a.un(t)}${earned[a.k+i] ? " (" + new Date(earned[a.k+i]).toLocaleDateString("pt-BR") + ")" : ""}"></span>`).join("");
-    return `<div class="ach${n ? " got" : ""}" title="${a.d}"><div class="ach-b t${n}" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 2 37 12v20L20 42 3 32V12z"/></svg><span>${a.ic}</span></div>
+    return `<div class="ach${n ? " got" : ""}" title="${a.d}">${achBadge(a.k, n)}
       <div class="ach-m"><div class="row between" style="gap:6px;flex-wrap:nowrap"><b>${a.t}${n ? ` · ${TIER_NAMES[n-1]}` : ""}</b><span class="pips" aria-label="${n} de ${a.tiers.length} níveis">${pips}</span></div>
       <div class="note" style="margin:0">${a.d}</div>
       <div class="note" style="margin:0;color:var(--fg)">${next ? `${a.k === "vol" ? Math.floor(cur[a.k]/1000).toLocaleString("pt-BR") : cur[a.k]} de ${a.un(next)} para ${TIER_NAMES[n]}` : `${a.un(cur[a.k])}. Nível máximo!`}</div>
