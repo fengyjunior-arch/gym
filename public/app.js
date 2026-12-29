@@ -739,7 +739,7 @@ function renderProgress(){
     return `<button class="day${has.length?" on":""}${d.toDateString()===todayKey?" today":""}" data-i="${i}" aria-pressed="${!!isSel}" aria-label="${d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}${has.length?": "+has.map(s=>esc(s.dia)).join(", "):""}"><span class="dw">${DOW[i]}</span><span class="dn">${d.getDate()}</span></button>`; }).join("");
   const wc = weekCount(wkOffset);
   $("#pr-week").innerHTML = cells + `<button class="day goal" data-i="w" aria-pressed="${!!(selDay && selDay.kind === "w" && selDay.from === +a)}" aria-label="Semana inteira"><span class="dw">Meta</span><span class="dn" style="color:${wc>=goal?"var(--ok)":"var(--fg)"}">${wc}/${goal}</span></button>`;
-  $("#pr-sel").hidden = !selDay; $("#pr-hint").hidden = !!selDay;
+  $("#pr-sel").hidden = true; $("#pr-hint").hidden = true;
   if (selDay){ const n = state.sessions.filter(inSel).length; $("#pr-sel").innerHTML = `<span>Mostrando <b>${esc(selDay.label)}</b> · ${n} ${n===1?"treino":"treinos"}</span><button class="link" id="sel-clear">Ver tudo</button>`; }
   const b = new Date(a); b.setDate(b.getDate()+6);
   $("#wk-label").textContent = wkOffset === 0 ? "Esta semana" : `${a.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})} a ${b.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})}`;
